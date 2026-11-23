@@ -11,9 +11,11 @@
     "results": "node scripts/build-results.mjs",
     "events": "node scripts/build-events.mjs",
     "vix": "node scripts/build-vix.mjs",
+    "announcements": "node scripts/scrape-announcements.mjs",
+    "big-moves": "node scripts/build-big-moves.mjs",
     "brokers": "node scripts/build-brokers.mjs",
     "metadata": "node scripts/build-metadata.mjs",
-    "data": "npm run history && npm run fundamentals && npm run deals && npm run results && npm run events && npm run vix && npm run brokers && npm run metadata",
+    "data": "npm run history && npm run fundamentals && npm run deals && npm run results && npm run events && npm run vix && npm run announcements && npm run big-moves && npm run brokers && npm run metadata",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview"

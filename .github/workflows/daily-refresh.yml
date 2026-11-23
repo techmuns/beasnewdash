@@ -63,12 +63,26 @@ jobs:
         continue-on-error: true
         run: node scripts/build-vix.mjs
 
-      # ---- 7. Broker calls (public Telegram) — non-fatal ----
-      - name: Build brokers
+      # ---- 7. Official announcements (NSE) — Big Moves evidence ----
+      - name: Build announcements
         continue-on-error: true
-        run: node scripts/build-brokers.mjs
+        run: node scripts/scrape-announcements.mjs
 
-      # ---- 8. Freshness manifest ----
+      # ---- 8. Big Moves (>=5%) + AI "why did it move?" explainer ----
+      # Evidence-only; degrades to why.status='unknown' if BEDROCK_API_KEY is
+      # absent. MUNS_TOKEN (optional) confirms moves against the authoritative feed.
+      - name: Build big moves
+        continue-on-error: true
+        env:
+          BEDROCK_API_KEY: ${{ secrets.BEDROCK_API_KEY }}
+          BEDROCK_REGION: ${{ vars.BEDROCK_REGION }}
+          BEDROCK_MODEL_IDS: ${{ vars.BEDROCK_MODEL_IDS }}
+          MUNS_TOKEN: ${{ secrets.MUNS_TOKEN }}
+        run: node scripts/build-big-moves.mjs
+
+      # ---- 9. Freshness manifest ----
+      # (Broker calls are refreshed by broker-refresh.yml, not here, so a daily
+      # run without Telegram creds never overwrites the populated broker feed.)
       - name: Build metadata
         if: always()
         run: node scripts/build-metadata.mjs
@@ -80,7 +94,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data/history.json
-          for f in fundamentals deals results events vix brokers metadata; do
+          for f in fundamentals deals results events vix announcements big-moves metadata; do
             [ -f "public/data/$f.json" ] && git add "public/data/$f.json" || true
           done
           if git diff --cached --quiet; then

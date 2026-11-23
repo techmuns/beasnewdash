@@ -56,6 +56,8 @@ const payload = {
     deals: readDate('deals.json'),
     results: readDate('results.json'),
     events: readDate('events.json'),
+    announcements: readDate('announcements.json'),
+    bigMoves: readDate('big-moves.json'),
     brokers: readDate('brokers.json'),
     vix: readDate('vix.json'),
   },

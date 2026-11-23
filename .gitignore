@@ -7,3 +7,5 @@ dist-ssr
 npm-debug.log*
 .wrangler
 *.tsbuildinfo
+# Intermediate Telegram capture (may hold broker-PDF text) — never committed.
+public/data/telegram-raw.json

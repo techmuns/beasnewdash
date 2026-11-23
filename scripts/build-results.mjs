@@ -117,15 +117,25 @@ function yoy(cur, prior) {
   return Math.round(((cur - prior) / prior) * 1000) / 10;
 }
 
+// Tiers: Strong (both up strongly) · Solid (steady double-digit, esp. profit) ·
+// Mixed (positive but modest/uneven) · Weak (profit or revenue fell). The Solid
+// tier means a big bank growing profit ~13% isn't lumped in with flat quarters.
 function classify(q, py, revYoY, profitYoY) {
   if (!py) return 'Mixed';
   const revUp = revYoY != null ? revYoY > 0 : q.revenue > py.revenue;
   const profUp = profitYoY != null ? profitYoY > 0 : q.netProfit > py.netProfit;
-  const revStrong = revYoY != null ? revYoY >= 10 : py.revenue && q.revenue / py.revenue >= 1.1;
-  const profStrong = profitYoY != null ? profitYoY >= 15 : q.netProfit > py.netProfit;
-  if (revStrong && profStrong) return 'Strong';
-  if (!profUp) return 'Weak'; // profit falling is the signal that matters most
-  if (!revUp) return 'Weak';
+  if (q.netProfit != null && q.netProfit < 0) return 'Weak'; // a loss
+  if (!profUp || !revUp) return 'Weak';
+  if (revYoY != null && profitYoY != null) {
+    if (revYoY >= 15 && profitYoY >= 20) return 'Strong';
+    if (profitYoY >= 10 && revYoY >= 5) return 'Solid';
+    return 'Mixed';
+  }
+  // YoY unavailable on one side — fall back to raw direction strength
+  const profStrong = q.netProfit > py.netProfit * 1.18;
+  const revStrong = py.revenue && q.revenue / py.revenue >= 1.12;
+  if (profStrong && revStrong) return 'Strong';
+  if (profStrong) return 'Solid';
   return 'Mixed';
 }
 

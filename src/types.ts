@@ -74,7 +74,7 @@ export interface ResultRow {
   netProfit: number | null;
   revenueYoYPct: number | null;
   profitYoYPct: number | null;
-  tag: 'Strong' | 'Mixed' | 'Weak';
+  tag: 'Strong' | 'Solid' | 'Mixed' | 'Weak';
   reaction: ResultReaction;
 }
 export interface Results {
@@ -104,7 +104,10 @@ export interface BrokerCall {
   targetPrice: number | null;
   upsidePct: number | null;
   headline: string;
+  oneLineThesis?: string | null;
+  resultView?: 'beat' | 'inline' | 'miss' | null;
   url?: string;
+  via?: 'text' | 'pdf';
 }
 export interface Brokers {
   generatedAt: string;
@@ -123,6 +126,33 @@ export interface Vix {
   close: number[];
 }
 
+// ---- Phase 3 feeds ----
+export interface BigMoveWhy {
+  status: 'reported' | 'possible' | 'unknown';
+  reason: string | null;
+  source: { label: string; url: string | null; kind?: string; date?: string } | null;
+  note?: string;
+  evidenceCount?: number;
+}
+export interface BigMove {
+  ticker: string;
+  date: string;
+  movePct: number;
+  direction: 'up' | 'down';
+  volumeSpikeX: number | null;
+  deliveryPct: number | null;
+  close: number | null;
+  why: BigMoveWhy;
+}
+export interface BigMoves {
+  generatedAt: string;
+  source: string;
+  thresholdPct: number;
+  aiConfigured: boolean;
+  munsVerified: boolean;
+  tickers: Record<string, BigMove[]>;
+}
+
 export interface AppData {
   history: History;
   fundamentals: Fundamentals | null;
@@ -132,4 +162,5 @@ export interface AppData {
   events: Events | null;
   brokers: Brokers | null;
   vix: Vix | null;
+  bigMoves: BigMoves | null;
 }

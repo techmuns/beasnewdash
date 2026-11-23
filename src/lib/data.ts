@@ -1,6 +1,6 @@
 // Loads the committed JSON feeds from public/data/ on first paint.
 import { useEffect, useState } from 'react';
-import type { AppData, History, Fundamentals, Metadata, Deals, Results, Events, Brokers, Vix } from '../types';
+import type { AppData, History, Fundamentals, Metadata, Deals, Results, Events, Brokers, Vix, BigMoves } from '../types';
 
 const base = import.meta.env.BASE_URL || '/';
 const url = (f: string) => `${base}data/${f}`.replace(/([^:]\/)\/+/g, '$1');
@@ -33,7 +33,7 @@ export function useAppData(): LoadState {
     let alive = true;
     (async () => {
       try {
-        const [history, fundamentals, metadata, deals, results, events, brokers, vix] = await Promise.all([
+        const [history, fundamentals, metadata, deals, results, events, brokers, vix, bigMoves] = await Promise.all([
           fetchJson<History>('history.json'),
           fetchOptional<Fundamentals>('fundamentals.json'),
           fetchOptional<Metadata>('metadata.json'),
@@ -42,9 +42,10 @@ export function useAppData(): LoadState {
           fetchOptional<Events>('events.json'),
           fetchOptional<Brokers>('brokers.json'),
           fetchOptional<Vix>('vix.json'),
+          fetchOptional<BigMoves>('big-moves.json'),
         ]);
         if (!alive) return;
-        setState({ status: 'ready', data: { history, fundamentals, metadata, deals, results, events, brokers, vix } });
+        setState({ status: 'ready', data: { history, fundamentals, metadata, deals, results, events, brokers, vix, bigMoves } });
       } catch (e) {
         if (!alive) return;
         setState({ status: 'error', error: e instanceof Error ? e.message : String(e) });

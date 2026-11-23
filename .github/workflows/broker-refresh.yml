@@ -1,0 +1,81 @@
+name: Broker feed refresh (Telegram)
+
+# Reads the broker-research Telegram channels (authenticated, read-only) and
+# rebuilds public/data/brokers.json: text posts parsed directly, PDF posts read
+# with pdftotext and distilled by Bedrock into the few figures the broker printed.
+#
+# Needs secrets TELEGRAM_CREDENTIALS (Telethon StringSession) and BEDROCK_API_KEY.
+# If TELEGRAM_CREDENTIALS is absent the collector skips and the honest empty broker
+# state is preserved — the workflow still succeeds. Runs a few times a day.
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 06:12 and 15:12 UTC — morning and post-close, off the busy :00 mark.
+    - cron: "12 6,15 * * 1-5"
+
+jobs:
+  brokers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tools (poppler for pdftotext, telethon)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq poppler-utils
+          pip install --quiet telethon
+
+      # ---- 1. Read the channels (read-only). Skips cleanly without creds. ----
+      - name: Collect Telegram
+        continue-on-error: true
+        env:
+          TELEGRAM_CREDENTIALS: ${{ secrets.TELEGRAM_CREDENTIALS }}
+        run: python3 scripts/collect-telegram.py
+
+      # ---- 2. Parse text + AI-extract PDF figures -> brokers.json ----
+      - name: Build brokers
+        continue-on-error: true
+        env:
+          BEDROCK_API_KEY: ${{ secrets.BEDROCK_API_KEY }}
+          BEDROCK_REGION: ${{ vars.BEDROCK_REGION }}
+          BEDROCK_MODEL_IDS: ${{ vars.BEDROCK_MODEL_IDS }}
+        run: node scripts/build-brokers.mjs
+
+      - name: Refresh metadata
+        if: always()
+        run: node scripts/build-metadata.mjs
+
+      # ---- Commit brokers.json only (telegram-raw.json is intermediate, not committed) ----
+      - name: Commit broker feed
+        if: success() && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -f public/data/brokers.json ] && git add public/data/brokers.json || true
+          [ -f public/data/metadata.json ] && git add public/data/metadata.json || true
+          if git diff --cached --quiet; then
+            echo "No broker changes to commit."
+            exit 0
+          fi
+          git commit -m "Broker feed refresh ($(date -u +%Y-%m-%d))"
+          for attempt in 1 2 3 4; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main && git rebase origin/main || { git rebase --abort; exit 1; }
+            sleep $((attempt * 2))
+          done
+          exit 1

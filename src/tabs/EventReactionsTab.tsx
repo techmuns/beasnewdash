@@ -17,7 +17,7 @@ import { MarkedPriceLine, type Marker, type PricePoint } from '../components/cha
 import { HBars, type HBarDatum } from '../components/charts/Bars';
 import { pct, priceInr, dateLabel, num } from '../lib/format';
 
-const TAG_COLOR: Record<string, string> = { Strong: UI.green, Mixed: UI.goldDark, Weak: UI.red };
+const TAG_COLOR: Record<string, string> = { Strong: UI.green, Solid: UI.greenLighter, Mixed: UI.goldDark, Weak: UI.red };
 const EVENT_COLOR: Record<string, string> = { RBI: UI.blue, FED: UI.purple, GLOBAL: UI.grey };
 
 export default function EventReactionsTab({ data, company }: { data: AppData; company: string }) {
@@ -269,29 +269,54 @@ function BrokerPanel({ data, company }: { data: AppData; company: string }) {
   );
 }
 
+const RESULT_VIEW: Record<string, { label: string; color: string }> = {
+  beat: { label: 'Beat', color: UI.green },
+  inline: { label: 'In-line', color: UI.goldDark },
+  miss: { label: 'Miss', color: UI.red },
+};
+
 function BrokerRow({ c }: { c: BrokerCall }) {
   const col = ratingColor(c.stance);
-  return (
-    <div className="flex items-center justify-between gap-2 rounded-lg border border-black/[0.06] px-2.5 py-2">
-      <div className="min-w-0">
-        <div className="truncate text-[12.5px] font-bold text-fdc-ink">{c.broker}</div>
-        <div className="text-[10.5px] text-fdc-grey">{c.date ? dateLabel(c.date) : '—'}</div>
+  const rv = c.resultView ? RESULT_VIEW[c.resultView] : null;
+  const thesis = c.oneLineThesis && c.oneLineThesis !== c.headline ? c.oneLineThesis : null;
+  const body = (
+    <div className="rounded-lg border border-black/[0.06] px-2.5 py-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="truncate text-[12.5px] font-bold text-fdc-ink">{c.broker}</div>
+          <div className="flex items-center gap-1.5 text-[10.5px] text-fdc-grey">
+            {c.date ? dateLabel(c.date) : '—'}
+            {rv && (
+              <span className="rounded px-1 py-px text-[9.5px] font-bold" style={{ background: `${rv.color}1A`, color: rv.color }}>
+                {rv.label}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {c.targetPrice != null && <span className="tnum text-[11.5px] text-fdc-slate">TP {priceInr(c.targetPrice)}</span>}
+          {c.upsidePct != null && (
+            <span className="tnum text-[11.5px] font-semibold" style={{ color: c.upsidePct >= 0 ? UI.green : UI.red }}>
+              {c.upsidePct >= 0 ? '+' : ''}
+              {c.upsidePct}%
+            </span>
+          )}
+          {c.rating && (
+            <Badge color={col} soft={false}>
+              {c.rating}
+            </Badge>
+          )}
+        </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        {c.targetPrice != null && <span className="tnum text-[11.5px] text-fdc-slate">TP {priceInr(c.targetPrice)}</span>}
-        {c.upsidePct != null && (
-          <span className="tnum text-[11.5px] font-semibold" style={{ color: c.upsidePct >= 0 ? UI.green : UI.red }}>
-            {c.upsidePct >= 0 ? '+' : ''}
-            {c.upsidePct}%
-          </span>
-        )}
-        {c.rating && (
-          <Badge color={col} soft={false}>
-            {c.rating}
-          </Badge>
-        )}
-      </div>
+      {thesis && <p className="mt-1 text-[11px] leading-snug text-fdc-grey">“{thesis}”</p>}
     </div>
+  );
+  return c.url ? (
+    <a href={c.url} target="_blank" rel="noreferrer" className="block transition hover:opacity-80">
+      {body}
+    </a>
+  ) : (
+    body
   );
 }
 
