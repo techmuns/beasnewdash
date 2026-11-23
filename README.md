@@ -12,10 +12,11 @@ built to be understandable at a glance, even by people who know nothing about st
 | E2E Networks | `E2E` | `E2E.NS` | Technology / Cloud |
 | HDFC Life | `HDFCLIFE` | `HDFCLIFE.NS` | Insurance |
 
-This is **Phase 1 of 3**: the project skeleton, the UI design system, the core data
-pipeline (price, volume, delivery), and a fully-working **Volume & Delivery** tab. The
-other four tabs (Big Moves, Event Reactions, Bulk Deals, Volatility) are styled "coming
-soon" placeholders that later phases slot into.
+**Phase 1** shipped the skeleton, the UI design system, the core price/volume/delivery
+pipeline and a fully-working **Volume & Delivery** tab. **Phase 2** adds the deals,
+results/events and broker layer — the **Event Reactions** and **Bulk Deals** tabs are now
+live. **Big Moves** and **Volatility** remain styled "coming soon" placeholders for Phase 3
+(Telegram PDF feeds + the AI "why did it move" explainer).
 
 ## Stack
 
@@ -32,8 +33,17 @@ soon" placeholders that later phases slot into.
 | Script | Output | Source |
 |---|---|---|
 | `scripts/build-history.mjs` | `public/data/history.json` | Yahoo (close, volume) + NSE `sec_bhavdata_full` (delivery) |
-| `scripts/build-fundamentals.mjs` | `public/data/fundamentals.json` | screener.in company pages |
+| `scripts/build-fundamentals.mjs` | `public/data/fundamentals.json` | screener.in (ROE for financials, net margin for others) |
+| `scripts/build-deals.mjs` | `public/data/deals.json` | NSE bulk/block deals + 5-day after-move from history |
+| `scripts/build-results.mjs` | `public/data/results.json` | screener quarterly figures + NSE result dates + reaction |
+| `scripts/build-events.mjs` | `public/data/events.json` | curated RBI MPC / US FOMC / Budget calendar |
+| `scripts/build-vix.mjs` | `public/data/vix.json` | Yahoo `^INDIAVIX` (for the Phase-3 volatility view) |
+| `scripts/build-brokers.mjs` | `public/data/brokers.json` | public `@researchreportss` Telegram (text, no login) |
 | `scripts/build-metadata.mjs` | `public/data/metadata.json` | derived freshness manifest |
+
+All public sources, no secrets. Each builder is best-effort and merge-guarded. Figures
+are honest: a growth % across a loss is shown as the raw figure + a Strong/Mixed/Weak tag,
+never a misleading rate; a field a source doesn't state stays `null`.
 
 `build-history.mjs` auto-detects a thin delivery history and runs a one-time **~500
 trading-day NSE bhavcopy backfill**; after that, daily runs just append recent days.

@@ -1,41 +1,76 @@
 {
-  "generatedAt": "2026-11-23T07:04:29.894Z",
+  "generatedAt": "2026-11-23T07:53:16.374Z",
   "source": "screener.in (public company pages)",
   "tickers": {
     "ICICIBANK": {
       "sector": "Banking",
-      "marketCap": 1156054,
+      "sectorKind": "financial",
+      "marketCap": 1148905,
       "revenueGrowthPct": 17,
       "profitGrowthPct": 17,
-      "netMarginPct": 30.5
+      "netMarginPct": 30.5,
+      "roePct": 15.9,
+      "profitability": {
+        "label": "Return on equity",
+        "value": 15.9,
+        "basis": "ROE"
+      }
     },
     "ENTERO": {
       "sector": "Healthcare Distribution",
-      "marketCap": 8263,
+      "sectorKind": "other",
+      "marketCap": 8243,
       "revenueGrowthPct": 26,
       "profitGrowthPct": 130,
-      "netMarginPct": 2.5
+      "netMarginPct": 2.5,
+      "roePct": 6.94,
+      "profitability": {
+        "label": "Net margin",
+        "value": 2.5,
+        "basis": "net-margin"
+      }
     },
     "SBFC": {
       "sector": "NBFC / Finance",
-      "marketCap": 9678,
+      "sectorKind": "financial",
+      "marketCap": 9618,
       "revenueGrowthPct": 35,
       "profitGrowthPct": 75,
-      "netMarginPct": 26.4
+      "netMarginPct": 26.4,
+      "roePct": 11.6,
+      "profitability": {
+        "label": "Return on equity",
+        "value": 11.6,
+        "basis": "ROE"
+      }
     },
     "E2E": {
       "sector": "Technology / Cloud",
+      "sectorKind": "other",
       "marketCap": 9281,
-      "revenueGrowthPct": null,
+      "revenueGrowthPct": 50,
       "profitGrowthPct": 143,
-      "netMarginPct": -6.5
+      "netMarginPct": -6.5,
+      "roePct": -0.92,
+      "profitability": {
+        "label": "Net margin",
+        "value": -6.5,
+        "basis": "net-margin"
+      }
     },
     "HDFCLIFE": {
       "sector": "Insurance",
-      "marketCap": 126104,
+      "sectorKind": "financial",
+      "marketCap": 125518,
       "revenueGrowthPct": 12,
       "profitGrowthPct": 12,
-      "netMarginPct": 1.9
+      "netMarginPct": 1.9,
+      "roePct": 11.3,
+      "profitability": {
+        "label": "Return on equity",
+        "value": 11.3,
+        "basis": "ROE"
+      }
     }
   }
 }

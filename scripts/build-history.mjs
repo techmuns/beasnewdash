@@ -126,6 +126,7 @@ async function run() {
       deliveryQty.push(v.deliveryQty ?? null);
       if (v.deliveryPct != null) deliveryDays++;
     }
+    repairOutliers(close); // fix occasional Yahoo bad ticks (e.g. 10x spikes)
     tickers[c.key] = {
       name: c.name,
       sector: c.sector,
@@ -161,6 +162,24 @@ async function run() {
 // ---------- helpers ----------
 function pick(incoming, existing) {
   return incoming != null ? incoming : existing ?? null;
+}
+
+/** Repair isolated bad closes in place: a value that deviates >4x (or <0.25x)
+ *  from the median of its nearest non-null neighbours is a data glitch (Yahoo
+ *  occasionally reports a close 10x off); replace it with that neighbour median. */
+function repairOutliers(close) {
+  for (let i = 0; i < close.length; i++) {
+    if (close[i] == null) continue;
+    const nb = [];
+    for (let k = 1; k <= 3 && nb.length < 4; k++) {
+      if (close[i - k] != null) nb.push(close[i - k]);
+      if (close[i + k] != null) nb.push(close[i + k]);
+    }
+    if (nb.length < 2) continue;
+    nb.sort((a, b) => a - b);
+    const med = nb[Math.floor(nb.length / 2)];
+    if (med > 0 && (close[i] > 4 * med || close[i] < 0.25 * med)) close[i] = med;
+  }
 }
 
 function loadExisting() {

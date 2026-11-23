@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-23T07:04:35.646Z",
+  "generatedAt": "2026-11-23T08:02:35.994Z",
   "phase": 1,
   "tickers": [
     {
@@ -39,12 +39,19 @@
   },
   "tradingDays": 532,
   "feeds": {
-    "history": "2026-11-23T07:01:03.234Z",
-    "fundamentals": "2026-11-23T07:04:29.894Z"
+    "history": "2026-11-23T08:02:12.293Z",
+    "fundamentals": "2026-11-23T07:53:16.374Z",
+    "deals": "2026-11-23T08:02:24.333Z",
+    "results": "2026-11-23T08:02:35.957Z",
+    "events": "2026-11-23T07:50:14.482Z",
+    "brokers": "2026-11-23T07:51:57.276Z",
+    "vix": "2026-11-23T07:50:14.637Z"
   },
   "sources": [
-    "Yahoo Finance (query1.finance.yahoo.com) — daily close & volume",
-    "NSE sec_bhavdata_full (nsearchives.nseindia.com) — delivery quantity & %",
-    "screener.in — company fundamentals"
+    "Yahoo Finance — daily close, volume & India VIX",
+    "NSE sec_bhavdata_full — delivery quantity & %",
+    "NSE bulk/block deals + corporate announcements",
+    "Moneycontrol / screener.in — company fundamentals & quarterly results",
+    "Public @researchreportss Telegram — broker calls (Phase 3: live feed)"
   ]
 }

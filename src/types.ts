@@ -18,10 +18,15 @@ export interface History {
 
 export interface FundamentalsRow {
   sector: string;
+  sectorKind?: 'financial' | 'other';
   marketCap: number | null; // ₹ crore
   revenueGrowthPct: number | null;
   profitGrowthPct: number | null;
   netMarginPct: number | null;
+  roePct?: number | null;
+  // The headline profitability metric, sector-aware: ROE for banks/insurers,
+  // net margin for everyone else.
+  profitability?: { label: string; value: number | null; basis: string };
 }
 
 export interface Fundamentals {
@@ -40,8 +45,91 @@ export interface Metadata {
   sources: string[];
 }
 
+// ---- Phase 2 feeds ----
+export interface Deal {
+  date: string;
+  clientName: string | null;
+  side: 'BUY' | 'SELL' | null;
+  quantity: number | null;
+  price: number | null;
+  dealType: 'bulk' | 'block';
+  after5dPct: number | null;
+}
+export interface Deals {
+  generatedAt: string;
+  source: string;
+  tickers: Record<string, Deal[]>;
+}
+
+export interface ResultReaction {
+  priceMovePct: number | null;
+  volumeSpikeX: number | null;
+  deliveryPct: number | null;
+  reactDate?: string | null;
+}
+export interface ResultRow {
+  quarter: string;
+  resultDate: string | null;
+  revenue: number | null;
+  netProfit: number | null;
+  revenueYoYPct: number | null;
+  profitYoYPct: number | null;
+  tag: 'Strong' | 'Mixed' | 'Weak';
+  reaction: ResultReaction;
+}
+export interface Results {
+  generatedAt: string;
+  source: string;
+  reactionConvention?: string;
+  tickers: Record<string, ResultRow[]>;
+}
+
+export interface MarketEvent {
+  date: string;
+  label: string;
+  kind: 'RBI' | 'FED' | 'GLOBAL';
+}
+export interface Events {
+  generatedAt: string;
+  source: string;
+  events: MarketEvent[];
+}
+
+export interface BrokerCall {
+  date: string | null;
+  broker: string;
+  ticker: string;
+  rating: string | null;
+  stance: 'bullish' | 'neutral' | 'bearish' | null;
+  targetPrice: number | null;
+  upsidePct: number | null;
+  headline: string;
+  url?: string;
+}
+export interface Brokers {
+  generatedAt: string;
+  source: string;
+  channel: string;
+  latestId: number | null;
+  windowDays: number;
+  note: string | null;
+  tickers: Record<string, BrokerCall[]>;
+}
+
+export interface Vix {
+  generatedAt: string;
+  source: string;
+  dates: string[];
+  close: number[];
+}
+
 export interface AppData {
   history: History;
   fundamentals: Fundamentals | null;
   metadata: Metadata | null;
+  deals: Deals | null;
+  results: Results | null;
+  events: Events | null;
+  brokers: Brokers | null;
+  vix: Vix | null;
 }

@@ -15,6 +15,8 @@ import { Tabs, type TabDef } from './components/ui/Tabs';
 import { PillRow, Toggle } from './components/ui/Controls';
 import { COMPANIES } from './lib/brand';
 import VolumeDeliveryTab from './tabs/VolumeDeliveryTab';
+import EventReactionsTab from './tabs/EventReactionsTab';
+import BulkDealsTab from './tabs/BulkDealsTab';
 import ComingSoon from './tabs/ComingSoon';
 
 type TabKey = 'voldel' | 'moves' | 'events' | 'bulk' | 'vol';
@@ -74,26 +76,8 @@ export default function App() {
                   bullets={['>5% move detector', 'AI “why did it move” explainer', 'Volume & delivery context']}
                 />
               )}
-              {tab === 'events' && (
-                <ComingSoon
-                  icon={CalendarClock}
-                  accent="#2E7CE4"
-                  title="Event Reactions"
-                  subtitle="How the stock reacted around earnings and big announcements"
-                  blurb="We’ll line up results days and major announcements against the price and delivery reaction in the days that followed."
-                  bullets={['Earnings reactions', 'Announcement timeline', 'Before / after delivery']}
-                />
-              )}
-              {tab === 'bulk' && (
-                <ComingSoon
-                  icon={Handshake}
-                  accent="#8E44AD"
-                  title="Bulk Deals"
-                  subtitle="When big investors buy or sell large blocks"
-                  blurb="We’ll surface exchange-reported bulk and block deals — who bought, who sold, and how it lines up with the delivery spikes you see here."
-                  bullets={['Bulk & block deals', 'Buyer / seller names', 'Linked to volume spikes']}
-                />
-              )}
+              {tab === 'events' && <EventReactionsTab data={state.data} company={company} />}
+              {tab === 'bulk' && <BulkDealsTab data={state.data} company={company} />}
               {tab === 'vol' && (
                 <ComingSoon
                   icon={Thermometer}

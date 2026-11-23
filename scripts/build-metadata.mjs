@@ -53,11 +53,18 @@ const payload = {
   feeds: {
     history: readDate('history.json'),
     fundamentals: readDate('fundamentals.json'),
+    deals: readDate('deals.json'),
+    results: readDate('results.json'),
+    events: readDate('events.json'),
+    brokers: readDate('brokers.json'),
+    vix: readDate('vix.json'),
   },
   sources: [
-    'Yahoo Finance (query1.finance.yahoo.com) — daily close & volume',
-    'NSE sec_bhavdata_full (nsearchives.nseindia.com) — delivery quantity & %',
-    'screener.in — company fundamentals',
+    'Yahoo Finance — daily close, volume & India VIX',
+    'NSE sec_bhavdata_full — delivery quantity & %',
+    'NSE bulk/block deals + corporate announcements',
+    'Moneycontrol / screener.in — company fundamentals & quarterly results',
+    'Public @researchreportss Telegram — broker calls (Phase 3: live feed)',
   ],
 };
 

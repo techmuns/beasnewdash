@@ -36,13 +36,7 @@ export function FundamentalsStrip({ f }: { f: FundamentalsRow | null | undefined
       display: pct(f?.profitGrowthPct, 0),
       dir: dirOf(f?.profitGrowthPct),
     },
-    {
-      label: 'Net margin',
-      hint: 'profit per ₹ of sales',
-      value: f?.netMarginPct ?? null,
-      display: pct(f?.netMarginPct, 1),
-      dir: dirOf(f?.netMarginPct),
-    },
+    profitabilityTile(f),
   ];
 
   return (
@@ -81,4 +75,14 @@ export function FundamentalsStrip({ f }: { f: FundamentalsRow | null | undefined
 function dirOf(v: number | null | undefined): 'up' | 'down' | null {
   if (v == null || !isFinite(v)) return null;
   return v >= 0 ? 'up' : 'down';
+}
+
+// Sector-aware profitability tile: ROE for banks/insurers (where a "net margin"
+// misleads), net margin for everyone else.
+function profitabilityTile(f: FundamentalsRow | null | undefined): Tile {
+  const p = f?.profitability;
+  const label = p?.label ?? 'Net margin';
+  const value = p?.value ?? f?.netMarginPct ?? null;
+  const hint = label === 'Return on equity' ? 'profit per ₹ of owners’ money' : 'profit per ₹ of sales';
+  return { label, hint, value, display: pct(value, 1), dir: dirOf(value) };
 }
