@@ -18,6 +18,9 @@ const OUT_PATH = resolve(__dirname, '../public/data/fundamentals.json');
 const UA =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
+// Banks / NBFCs / insurers: "net margin" is misleading, so these show ROE instead.
+const FINANCIAL = new Set(['ICICIBANK', 'SBFC', 'HDFCLIFE']);
+
 run().catch((err) => {
   console.error('Fatal:', err.stack || err.message);
   process.exit(1);
@@ -36,21 +39,48 @@ async function run() {
     try {
       const html = await fetchCompany(c.nse);
       if (!html) throw new Error('no page');
+      const financial = FINANCIAL.has(c.key);
+      const netMarginPct = parseNetMargin(html);
+      const roePct = parseRoe(html);
+      // Revenue growth: prefer screener's compounded figure; fall back to a
+      // simple latest-vs-prior annual sales computation (fills gaps like E2E).
+      const revenueGrowthPct = parseCompounded(html, 'Compounded Sales Growth') ?? annualSalesGrowth(html);
+      // For banks/insurers/NBFCs a "net margin" misleads a layperson, so the
+      // headline health metric is Return on Equity instead; everyone else shows
+      // net margin. Both raw numbers are kept for transparency.
+      const profitability = financial
+        ? { label: 'Return on equity', value: roePct, basis: 'ROE' }
+        : { label: 'Net margin', value: netMarginPct, basis: 'net-margin' };
       const basics = {
         sector: c.sector,
+        sectorKind: financial ? 'financial' : 'other',
         marketCap: parseMarketCap(html),
-        revenueGrowthPct: parseCompounded(html, 'Compounded Sales Growth'),
+        revenueGrowthPct,
         profitGrowthPct: parseCompounded(html, 'Compounded Profit Growth'),
-        netMarginPct: parseNetMargin(html),
+        netMarginPct,
+        roePct,
+        profitability,
       };
       out.tickers[c.key] = basics;
       console.log(
         `  ${c.key.padEnd(10)} mktCap=${fmt(basics.marketCap)}Cr  rev=${fmt(basics.revenueGrowthPct)}%  ` +
-          `profit=${fmt(basics.profitGrowthPct)}%  netMargin=${fmt(basics.netMarginPct)}%`
+          `profit=${fmt(basics.profitGrowthPct)}%  ${profitability.label}=${fmt(profitability.value)}%`
       );
     } catch (err) {
       // Keep previous values for this company if we have them.
-      if (!out.tickers[c.key]) out.tickers[c.key] = { sector: c.sector, marketCap: null, revenueGrowthPct: null, profitGrowthPct: null, netMarginPct: null };
+      if (!out.tickers[c.key]) {
+        const financial = FINANCIAL.has(c.key);
+        out.tickers[c.key] = {
+          sector: c.sector,
+          sectorKind: financial ? 'financial' : 'other',
+          marketCap: null,
+          revenueGrowthPct: null,
+          profitGrowthPct: null,
+          netMarginPct: null,
+          roePct: null,
+          profitability: { label: financial ? 'Return on equity' : 'Net margin', value: null, basis: financial ? 'ROE' : 'net-margin' },
+        };
+      }
       console.log(`  ${c.key.padEnd(10)} FAIL ${err.message} (keeping previous)`);
     }
     await sleep(600);
@@ -87,6 +117,30 @@ function parseMarketCap(html) {
   const after = html.slice(idx, idx + 400);
   const m = after.match(/<span class="number">\s*([\d,]+(?:\.\d+)?)\s*<\/span>/i);
   return m ? num(m[1]) : null;
+}
+
+// Return on Equity from screener's top ratio list. Matches the "ROE" label then
+// the next <span class="number"> value, taking care not to catch "ROCE".
+function parseRoe(html) {
+  const idx = html.search(/>\s*ROE\s*</i);
+  if (idx < 0) return null;
+  const after = html.slice(idx, idx + 320);
+  const m = after.match(/<span class="number">\s*(-?[\d,]+(?:\.\d+)?)\s*<\/span>/i);
+  return m ? num(m[1]) : null;
+}
+
+// Fallback revenue growth: latest vs prior ANNUAL top line from the P&L, used
+// when screener has no compounded figure (e.g. recently listed companies).
+function annualSalesGrowth(html) {
+  const sec = sliceProfitLoss(html);
+  const vals = [...sec.matchAll(/toggleSalesGrowth[\s\S]*?<\/tr>/gi)]
+    .flatMap((m) => [...m[0].matchAll(/<td class="">\s*(-?[\d,]+(?:\.\d+)?)\s*<\/td>/g)].map((x) => num(x[1])))
+    .filter((v) => v != null);
+  if (vals.length < 2) return null;
+  const prior = vals[vals.length - 2];
+  const latest = vals[vals.length - 1];
+  if (prior == null || prior <= 0 || latest == null) return null;
+  return round(((latest - prior) / prior) * 100, 0);
 }
 
 // Compounded growth mini-tables list "3 Years:" / "5 Years:" / "TTM:" rows.

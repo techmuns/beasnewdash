@@ -43,7 +43,32 @@ jobs:
         continue-on-error: true
         run: node scripts/build-fundamentals.mjs
 
-      # ---- 3. Freshness manifest ----
+      # ---- 3. Bulk & block deals (NSE) — non-fatal ----
+      - name: Build deals
+        continue-on-error: true
+        run: node scripts/build-deals.mjs
+
+      # ---- 4. Quarterly results + market reaction — non-fatal ----
+      - name: Build results
+        continue-on-error: true
+        run: node scripts/build-results.mjs
+
+      # ---- 5. Macro event calendar (curated) ----
+      - name: Build events
+        continue-on-error: true
+        run: node scripts/build-events.mjs
+
+      # ---- 6. India VIX (Yahoo) — non-fatal ----
+      - name: Build VIX
+        continue-on-error: true
+        run: node scripts/build-vix.mjs
+
+      # ---- 7. Broker calls (public Telegram) — non-fatal ----
+      - name: Build brokers
+        continue-on-error: true
+        run: node scripts/build-brokers.mjs
+
+      # ---- 8. Freshness manifest ----
       - name: Build metadata
         if: always()
         run: node scripts/build-metadata.mjs
@@ -55,8 +80,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data/history.json
-          [ -f public/data/fundamentals.json ] && git add public/data/fundamentals.json || true
-          [ -f public/data/metadata.json ] && git add public/data/metadata.json || true
+          for f in fundamentals deals results events vix brokers metadata; do
+            [ -f "public/data/$f.json" ] && git add "public/data/$f.json" || true
+          done
           if git diff --cached --quiet; then
             echo "No data changes to commit."
             exit 0
