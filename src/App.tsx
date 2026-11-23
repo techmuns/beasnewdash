@@ -17,16 +17,17 @@ import { COMPANIES } from './lib/brand';
 import VolumeDeliveryTab from './tabs/VolumeDeliveryTab';
 import EventReactionsTab from './tabs/EventReactionsTab';
 import BulkDealsTab from './tabs/BulkDealsTab';
-import ComingSoon from './tabs/ComingSoon';
+import VolatilityTab from './tabs/VolatilityTab';
+import BigMovesTab from './tabs/BigMovesTab';
 
 type TabKey = 'voldel' | 'moves' | 'events' | 'bulk' | 'vol';
 
 const TABS: TabDef<TabKey>[] = [
   { key: 'voldel', label: 'Volume & Delivery', icon: BarChart3 },
-  { key: 'moves', label: 'Big Moves', icon: Zap, soon: true },
-  { key: 'events', label: 'Event Reactions', icon: CalendarClock, soon: true },
-  { key: 'bulk', label: 'Bulk Deals', icon: Handshake, soon: true },
-  { key: 'vol', label: 'Volatility', icon: Thermometer, soon: true },
+  { key: 'moves', label: 'Big Moves', icon: Zap },
+  { key: 'events', label: 'Event Reactions', icon: CalendarClock },
+  { key: 'bulk', label: 'Bulk Deals', icon: Handshake },
+  { key: 'vol', label: 'Volatility', icon: Thermometer },
 ];
 
 export default function App() {
@@ -66,28 +67,10 @@ export default function App() {
               {tab === 'voldel' && (
                 <VolumeDeliveryTab data={state.data} company={company} compareAll={compareAll} />
               )}
-              {tab === 'moves' && (
-                <ComingSoon
-                  icon={Zap}
-                  accent="#F36D06"
-                  title="Big Moves"
-                  subtitle="Why did a stock jump or drop more than 5% in a day?"
-                  blurb="We’ll catch every big daily move and explain it in one plain-English line — tying the move to the volume, delivery and news behind it."
-                  bullets={['>5% move detector', 'AI “why did it move” explainer', 'Volume & delivery context']}
-                />
-              )}
+              {tab === 'moves' && <BigMovesTab data={state.data} company={company} compareAll={compareAll} />}
               {tab === 'events' && <EventReactionsTab data={state.data} company={company} />}
               {tab === 'bulk' && <BulkDealsTab data={state.data} company={company} />}
-              {tab === 'vol' && (
-                <ComingSoon
-                  icon={Thermometer}
-                  accent="#D91701"
-                  title="Volatility"
-                  subtitle="How jumpy has the stock been?"
-                  blurb="A calm-to-wild view of how much each stock swings day to day — so a spike in volume can be read against how volatile the stock normally is."
-                  bullets={['Daily swing range', 'Calm vs wild bands', 'Risk at a glance']}
-                />
-              )}
+              {tab === 'vol' && <VolatilityTab data={state.data} company={company} compareAll={compareAll} />}
             </>
           )}
         </main>
