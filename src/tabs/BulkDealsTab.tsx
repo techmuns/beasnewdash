@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Handshake, ArrowDownRight, ArrowUpRight, Inbox } from 'lucide-react';
 import type { AppData, Deal } from '../types';
 import { COMPANY_BY_KEY, companyColor, UI } from '../lib/brand';
@@ -12,10 +12,19 @@ import { compactShares, priceInr, dateLabel } from '../lib/format';
 type DealType = 'bulk' | 'block';
 
 export default function BulkDealsTab({ data, company }: { data: AppData; company: string }) {
-  const [type, setType] = useState<DealType>('bulk');
   const color = companyColor(company);
   const meta = COMPANY_BY_KEY[company];
   const all = data.deals?.tickers[company] ?? [];
+  const bulkN = all.filter((d) => d.dealType === 'bulk').length;
+  const blockN = all.filter((d) => d.dealType === 'block').length;
+  // Land on whichever type actually has deals for this company (prefer bulk),
+  // so the first view isn't an empty state; reset when the company changes.
+  const smartDefault: DealType = bulkN > 0 ? 'bulk' : blockN > 0 ? 'block' : 'bulk';
+  const [type, setType] = useState<DealType>(smartDefault);
+  useEffect(() => {
+    setType(bulkN > 0 ? 'bulk' : blockN > 0 ? 'block' : 'bulk');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [company]);
   const deals = useMemo(() => all.filter((d) => d.dealType === type), [all, type]);
 
   // price line: last ~1 year, with deal markers (BUY green / SELL red)
@@ -38,9 +47,6 @@ export default function BulkDealsTab({ data, company }: { data: AppData; company
         })),
     [deals, firstDate, type]
   );
-
-  const bulkN = all.filter((d) => d.dealType === 'bulk').length;
-  const blockN = all.filter((d) => d.dealType === 'block').length;
 
   const columns: Column<Deal>[] = [
     { key: 'date', header: 'Date', sortable: true, sortValue: (r) => r.date, render: (r) => <span className="tnum">{dateLabel(r.date)}</span> },
