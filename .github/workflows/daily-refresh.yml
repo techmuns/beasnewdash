@@ -1,0 +1,76 @@
+name: Daily data refresh
+
+# Rebuilds public/data/*.json once a day, after the Indian market has closed and
+# NSE has published the day's sec_bhavdata_full bhavcopy. 14:00 UTC = 19:30 IST.
+# The first run on a fresh checkout auto-detects a thin delivery history and does
+# the full ~500-day bhavcopy backfill; subsequent runs just append recent days.
+# Can also be run on demand (workflow_dispatch), optionally forcing a backfill.
+
+on:
+  workflow_dispatch:
+    inputs:
+      backfill_days:
+        description: "Force N trading days of NSE bhavcopy backfill (blank = auto)"
+        required: false
+        default: ""
+  schedule:
+    # 14:07 UTC (19:37 IST). Off the :00 mark where GitHub's cron queue is busiest.
+    - cron: "7 14 * * 1-5"
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # ---- 1. Price + volume (Yahoo) + delivery (NSE bhavcopy) ----
+      - name: Build history
+        env:
+          BACKFILL_DAYS: ${{ github.event.inputs.backfill_days }}
+        run: node scripts/build-history.mjs
+
+      # ---- 2. Fundamentals (screener.in) — non-fatal ----
+      - name: Build fundamentals
+        continue-on-error: true
+        run: node scripts/build-fundamentals.mjs
+
+      # ---- 3. Freshness manifest ----
+      - name: Build metadata
+        if: always()
+        run: node scripts/build-metadata.mjs
+
+      # ---- One commit, one push (with retry) to the default branch ----
+      - name: Commit refreshed data
+        if: success() && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/history.json
+          [ -f public/data/fundamentals.json ] && git add public/data/fundamentals.json || true
+          [ -f public/data/metadata.json ] && git add public/data/metadata.json || true
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+            exit 0
+          fi
+          git commit -m "Daily data refresh ($(date -u +%Y-%m-%d))"
+          for attempt in 1 2 3 4; do
+            if git push origin HEAD:main; then
+              echo "Push succeeded on attempt $attempt."
+              exit 0
+            fi
+            echo "Push rejected (attempt $attempt) — fetching + rebasing onto fresh main..."
+            git fetch origin main
+            git rebase origin/main || { echo "Rebase failed — aborting."; git rebase --abort; exit 1; }
+            sleep $((attempt * 2))
+          done
+          echo "Push still failing after 4 attempts."
+          exit 1

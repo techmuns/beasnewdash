@@ -1,0 +1,50 @@
+{
+  "generatedAt": "2026-11-23T07:04:35.646Z",
+  "phase": 1,
+  "tickers": [
+    {
+      "key": "ICICIBANK",
+      "name": "ICICI Bank",
+      "nse": "ICICIBANK",
+      "sector": "Banking"
+    },
+    {
+      "key": "ENTERO",
+      "name": "Entero Health",
+      "nse": "ENTERO",
+      "sector": "Healthcare Distribution"
+    },
+    {
+      "key": "SBFC",
+      "name": "SBFC Finance",
+      "nse": "SBFC",
+      "sector": "NBFC / Finance"
+    },
+    {
+      "key": "E2E",
+      "name": "E2E Networks",
+      "nse": "E2E",
+      "sector": "Technology / Cloud"
+    },
+    {
+      "key": "HDFCLIFE",
+      "name": "HDFC Life",
+      "nse": "HDFCLIFE",
+      "sector": "Insurance"
+    }
+  ],
+  "dateRange": {
+    "from": "2024-10-24",
+    "to": "2026-11-23"
+  },
+  "tradingDays": 532,
+  "feeds": {
+    "history": "2026-11-23T07:01:03.234Z",
+    "fundamentals": "2026-11-23T07:04:29.894Z"
+  },
+  "sources": [
+    "Yahoo Finance (query1.finance.yahoo.com) — daily close & volume",
+    "NSE sec_bhavdata_full (nsearchives.nseindia.com) — delivery quantity & %",
+    "screener.in — company fundamentals"
+  ]
+}

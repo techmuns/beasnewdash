@@ -1,0 +1,13 @@
+{
+  // Thin Cloudflare Worker that serves the built SPA (./dist) as static assets
+  // and keeps one tiny live route open for later phases. The dashboard itself
+  // reads committed JSON from dist/data/* on first paint, so it needs no API.
+  "name": "beasnewdash",
+  "compatibility_date": "2026-05-23",
+  "main": "worker/index.js",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  }
+}
