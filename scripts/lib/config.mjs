@@ -6,11 +6,13 @@
 // yahoo  — Yahoo Finance symbol for the v8 chart API
 // sector — plain-English sector label
 export const COMPANIES = [
-  { key: 'ICICIBANK', name: 'ICICI Bank', nse: 'ICICIBANK', yahoo: 'ICICIBANK.NS', sector: 'Banking' },
-  { key: 'ENTERO', name: 'Entero Health', nse: 'ENTERO', yahoo: 'ENTERO.NS', sector: 'Healthcare Distribution' },
-  { key: 'SBFC', name: 'SBFC Finance', nse: 'SBFC', yahoo: 'SBFC.NS', sector: 'NBFC / Finance' },
-  { key: 'E2E', name: 'E2E Networks', nse: 'E2E', yahoo: 'E2E.NS', sector: 'Technology / Cloud' },
-  { key: 'HDFCLIFE', name: 'HDFC Life', nse: 'HDFCLIFE', yahoo: 'HDFCLIFE.NS', sector: 'Insurance' },
+  // `search` — the exact phrase used for whole-web / news searches in the Big
+  // Moves explainer (a precise, unambiguous company name; may differ from `name`).
+  { key: 'ICICIBANK', name: 'ICICI Bank', nse: 'ICICIBANK', yahoo: 'ICICIBANK.NS', sector: 'Banking', search: 'ICICI Bank' },
+  { key: 'ENTERO', name: 'Entero Health', nse: 'ENTERO', yahoo: 'ENTERO.NS', sector: 'Healthcare Distribution', search: 'Entero Healthcare' },
+  { key: 'SBFC', name: 'SBFC Finance', nse: 'SBFC', yahoo: 'SBFC.NS', sector: 'NBFC / Finance', search: 'SBFC Finance' },
+  { key: 'E2E', name: 'E2E Networks', nse: 'E2E', yahoo: 'E2E.NS', sector: 'Technology / Cloud', search: 'E2E Networks' },
+  { key: 'HDFCLIFE', name: 'HDFC Life', nse: 'HDFCLIFE', yahoo: 'HDFCLIFE.NS', sector: 'Insurance', search: 'HDFC Life' },
 ];
 
 // Map NSE symbol -> company key (bhavcopy is keyed by NSE symbol).

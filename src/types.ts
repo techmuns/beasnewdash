@@ -131,7 +131,7 @@ export interface Vix {
 export interface BigMoveWhy {
   status: 'reported' | 'possible' | 'unknown';
   reason: string | null;
-  source: { label: string; url: string | null; kind?: string; date?: string } | null;
+  source: { label: string; url: string | null; kind?: string; date?: string; publisher?: string | null; at?: string | null } | null;
   note?: string;
   evidenceCount?: number;
 }
@@ -150,6 +150,7 @@ export interface BigMoves {
   source: string;
   thresholdPct: number;
   aiConfigured: boolean;
+  webSearch?: string;
   munsVerified: boolean;
   tickers: Record<string, BigMove[]>;
 }

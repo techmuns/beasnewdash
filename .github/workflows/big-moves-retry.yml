@@ -1,0 +1,81 @@
+name: Big Moves weekly retry (refresh unknowns)
+
+# Big Moves are explained evidence-only from live web/news + filings. A move can be
+# "unknown" on day 1 simply because the web hasn't indexed the story yet. This
+# lightweight weekly job re-searches moves still marked "unknown" from roughly the
+# last 30 days, so late-breaking coverage is picked up automatically — no manual
+# step. Historical (older) reasons are left untouched by the REFRESH_MAX_AGE_DAYS
+# limit, and the TICKER@date cache keeps it cheap and inside the free tiers.
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_age_days:
+        description: "Re-check unknown moves from the last N days (blank = 30)"
+        required: false
+        default: ""
+  schedule:
+    # 08:17 UTC Sunday — off the busy :00 mark and outside the morning-PT queue.
+    - cron: "17 8 * * 0"
+
+# Shares the data-commit group with the daily refresh so the two never push at once.
+concurrency:
+  group: data-commit
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      # Re-explain only moves still "unknown" in the recent window. Reads the data
+      # JSON already committed in the repo; non-fatal if the AI/search is unavailable.
+      - name: Refresh unknown big moves
+        continue-on-error: true
+        env:
+          BEDROCK_API_KEY: ${{ secrets.BEDROCK_API_KEY }}
+          BEDROCK_REGION: ${{ vars.BEDROCK_REGION }}
+          BEDROCK_MODEL_IDS: ${{ vars.BEDROCK_MODEL_IDS }}
+          MUNS_TOKEN: ${{ secrets.MUNS_TOKEN }}
+          WEB_SEARCH_API_KEY: ${{ secrets.WEB_SEARCH_API_KEY }}
+          WEB_SEARCH_PROVIDER: ${{ vars.WEB_SEARCH_PROVIDER }}
+          WEB_SEARCH_CX: ${{ vars.WEB_SEARCH_CX }}
+          REFRESH_UNKNOWN: "true"
+          REFRESH_MAX_AGE_DAYS: ${{ github.event.inputs.max_age_days || '30' }}
+          MAX_AI: "40"
+        run: node scripts/build-big-moves.mjs
+
+      - name: Refresh metadata
+        if: always()
+        run: node scripts/build-metadata.mjs
+
+      - name: Commit refreshed big moves
+        if: success() && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in big-moves big-moves-cache metadata; do
+            [ -f "public/data/$f.json" ] && git add "public/data/$f.json" || true
+          done
+          if git diff --cached --quiet; then
+            echo "No big-moves changes to commit."
+            exit 0
+          fi
+          git commit -m "Big Moves weekly refresh ($(date -u +%Y-%m-%d))"
+          for attempt in 1 2 3 4; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main && git rebase -X theirs origin/main || { git rebase --abort; exit 1; }
+            node scripts/build-metadata.mjs && git add public/data/metadata.json && git commit --amend --no-edit -q || true
+            sleep $((attempt * 2))
+          done
+          exit 1

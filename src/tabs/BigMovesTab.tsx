@@ -142,8 +142,11 @@ function MoveRow({ m, showCompany }: { m: BigMove; showCompany: boolean }) {
               className="inline-flex items-center gap-1 text-[11px] font-semibold hover:underline"
               style={{ color: moveColor }}
             >
-              source <ExternalLink size={11} />
+              {m.why.source.publisher || 'source'} <ExternalLink size={11} />
             </a>
+          )}
+          {!m.why?.source?.url && m.why?.source?.publisher && (
+            <span className="text-[11px] font-semibold text-fdc-grey">{m.why.source.publisher}</span>
           )}
         </div>
         <p className="mt-1 text-[12.5px] leading-snug text-fdc-slate">

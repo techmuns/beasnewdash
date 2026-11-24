@@ -13,6 +13,14 @@ on:
         description: "Force N trading days of NSE bhavcopy backfill (blank = auto)"
         required: false
         default: ""
+      refresh_unknown:
+        description: "Re-search Big Moves still marked 'unknown' (true/false)"
+        required: false
+        default: "false"
+      max_ai:
+        description: "Max NEW Big Moves AI explanations this run (blank = 25; backfill e.g. 100)"
+        required: false
+        default: ""
   schedule:
     # 14:07 UTC (19:37 IST). Off the :00 mark where GitHub's cron queue is busiest.
     - cron: "7 14 * * 1-5"
@@ -82,6 +90,9 @@ jobs:
       # ---- 8. Big Moves (>=5%) + AI "why did it move?" explainer ----
       # Evidence-only; degrades to why.status='unknown' if BEDROCK_API_KEY is
       # absent. MUNS_TOKEN (optional) confirms moves against the authoritative feed.
+      # WEB_SEARCH_* (optional) adds whole-web search for news/event-driven moves;
+      # without a key it falls back to free Google News RSS. The TICKER@date cache
+      # means each daily run only searches + explains NEW moves (cheap, auto).
       - name: Build big moves
         continue-on-error: true
         env:
@@ -89,6 +100,11 @@ jobs:
           BEDROCK_REGION: ${{ vars.BEDROCK_REGION }}
           BEDROCK_MODEL_IDS: ${{ vars.BEDROCK_MODEL_IDS }}
           MUNS_TOKEN: ${{ secrets.MUNS_TOKEN }}
+          WEB_SEARCH_API_KEY: ${{ secrets.WEB_SEARCH_API_KEY }}
+          WEB_SEARCH_PROVIDER: ${{ vars.WEB_SEARCH_PROVIDER }}
+          WEB_SEARCH_CX: ${{ vars.WEB_SEARCH_CX }}
+          REFRESH_UNKNOWN: ${{ github.event.inputs.refresh_unknown }}
+          MAX_AI: ${{ github.event.inputs.max_ai }}
         run: node scripts/build-big-moves.mjs
 
       # ---- 9. Freshness manifest ----
@@ -105,7 +121,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data/history.json
-          for f in fundamentals deals results events sectors vix announcements big-moves metadata; do
+          for f in fundamentals deals results events sectors vix announcements big-moves big-moves-cache metadata; do
             [ -f "public/data/$f.json" ] && git add "public/data/$f.json" || true
           done
           if git diff --cached --quiet; then
