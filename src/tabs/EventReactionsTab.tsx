@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   CalendarClock,
   TrendingUp,
@@ -12,15 +12,18 @@ import {
 import type { AppData, ResultRow, BrokerCall } from '../types';
 import { COMPANIES, COMPANY_BY_KEY, companyColor, UI, withAlpha } from '../lib/brand';
 import { Card, CardHeader, PageHeader, Badge } from '../components/ui/Card';
+import { Segmented } from '../components/ui/Controls';
 import { Legend } from '../components/charts/ChartBase';
 import { MarkedPriceLine, type Marker, type PricePoint } from '../components/charts/MarkedPriceLine';
 import { HBars, type HBarDatum } from '../components/charts/Bars';
+import SectorsView from './SectorsView';
 import { pct, priceInr, dateLabel, num } from '../lib/format';
 
 const TAG_COLOR: Record<string, string> = { Strong: UI.green, Solid: UI.greenLighter, Mixed: UI.goldDark, Weak: UI.red };
 const EVENT_COLOR: Record<string, string> = { RBI: UI.blue, FED: UI.purple, GLOBAL: UI.grey };
 
 export default function EventReactionsTab({ data, company }: { data: AppData; company: string }) {
+  const [mode, setMode] = useState<'company' | 'sector'>('company');
   const color = companyColor(company);
   const meta = COMPANY_BY_KEY[company];
   const rows = (data.results?.tickers[company] ?? []).slice(0, 5);
@@ -30,10 +33,25 @@ export default function EventReactionsTab({ data, company }: { data: AppData; co
       <PageHeader
         icon={CalendarClock}
         title="Event Reactions"
-        subtitle="Every quarter a company reports results. Did a good quarter make the stock jump — and did real buyers show up? Here’s what happened, in plain terms."
-        accent={color}
+        subtitle={
+          mode === 'company'
+            ? 'Every quarter a company reports results. Did a good quarter make the stock jump — and did real buyers show up?'
+            : 'Which whole sector is the twitchiest when results or rate decisions land? A fair comparison, using a few liquid peers per sector.'
+        }
+        accent={mode === 'sector' ? UI.green : color}
+        right={
+          <Segmented
+            value={mode}
+            options={[{ value: 'company', label: 'By company' }, { value: 'sector', label: 'By sector' }]}
+            onChange={(v) => setMode(v as 'company' | 'sector')}
+            accent={mode === 'sector' ? UI.green : color}
+          />
+        }
       />
 
+      {mode === 'sector' ? (
+        <SectorsView data={data} />
+      ) : (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* hero: results & reactions */}
         <div className="flex flex-col gap-4 lg:col-span-2">
@@ -91,6 +109,7 @@ export default function EventReactionsTab({ data, company }: { data: AppData; co
           </Card>
         </div>
       </div>
+      )}
     </div>
   );
 }

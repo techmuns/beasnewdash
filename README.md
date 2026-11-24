@@ -37,13 +37,17 @@ the app builds and renders honest empty states with **zero secrets present**.
 | `scripts/build-deals.mjs` | `public/data/deals.json` | NSE bulk/block deals + 5-day after-move from history |
 | `scripts/build-results.mjs` | `public/data/results.json` | screener quarterly figures + NSE result dates + reaction |
 | `scripts/build-events.mjs` | `public/data/events.json` | curated RBI MPC / US FOMC / Budget calendar |
+| `scripts/build-sectors.mjs` | `public/data/sectors.json` | sector reaction comparison (cores + ~4 liquid peers each) |
 | `scripts/build-vix.mjs` | `public/data/vix.json` | Yahoo `^INDIAVIX` (India VIX) |
 | `scripts/scrape-announcements.mjs` | `public/data/announcements.json` | NSE official filings (Big Moves evidence) |
 | `scripts/build-big-moves.mjs` | `public/data/big-moves.json` | >=5% days + evidence + **Bedrock** evidence-only explainer |
 | `scripts/collect-telegram.py` + `scripts/build-brokers.mjs` | `public/data/brokers.json` | authenticated Telegram (text + **Bedrock** PDF read) |
 | `scripts/build-metadata.mjs` | `public/data/metadata.json` | derived freshness manifest |
 
-Each builder is best-effort and merge-guarded. Figures are honest: a growth % across a loss
+The **Sectors** view (inside Event Reactions, "By sector") answers "which sector reacts most
+to earnings / RBI / Fed?" fairly: a few liquid peers per sector are fetched **server-side only**
+(never added to the switcher, never shipped to the browser) and aggregated into the small
+`sectors.json`. Each builder is best-effort and merge-guarded. Figures are honest: a growth % across a loss
 is shown as the raw figure + a Strong/Solid/Mixed/Weak tag, never a misleading rate; a field
 a source doesn't state stays `null`; and the AI explains a move **only** from supplied
 evidence (reported / possible / unknown), always citing its source — never a bare claim.
