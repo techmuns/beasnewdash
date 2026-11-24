@@ -58,6 +58,11 @@ jobs:
         continue-on-error: true
         run: node scripts/build-events.mjs
 
+      # ---- 5b. Sector reaction comparison (peers, server-side only) ----
+      - name: Build sectors
+        continue-on-error: true
+        run: node scripts/build-sectors.mjs
+
       # ---- 6. India VIX (Yahoo) — non-fatal ----
       - name: Build VIX
         continue-on-error: true
@@ -94,7 +99,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data/history.json
-          for f in fundamentals deals results events vix announcements big-moves metadata; do
+          for f in fundamentals deals results events sectors vix announcements big-moves metadata; do
             [ -f "public/data/$f.json" ] && git add "public/data/$f.json" || true
           done
           if git diff --cached --quiet; then

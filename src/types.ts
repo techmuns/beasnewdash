@@ -153,6 +153,34 @@ export interface BigMoves {
   tickers: Record<string, BigMove[]>;
 }
 
+export interface SectorMemberSummary {
+  ticker: string;
+  name: string;
+  core: boolean;
+  earningsAvgAbsMovePct: number | null;
+  earningsVolSpikeX: number | null;
+  earningsN: number;
+  rbiAvgAbsMovePct: number | null;
+  rbiN: number;
+  fedAvgAbsMovePct: number | null;
+  fedN: number;
+}
+export interface Sector {
+  color: string;
+  members: { ticker: string; name: string; core: boolean }[];
+  earnings: { avgAbsMovePct: number | null; avgVolumeSpikeX: number | null; quarters: number };
+  events: { RBI: { avgAbsMovePct: number | null; n: number }; FED: { avgAbsMovePct: number | null; n: number } };
+  perMember: SectorMemberSummary[];
+  lowConfidence: boolean;
+  skipped: { ticker: string; reason: string }[];
+}
+export interface Sectors {
+  generatedAt: string;
+  source: string;
+  note?: string;
+  sectors: Record<string, Sector>;
+}
+
 export interface AppData {
   history: History;
   fundamentals: Fundamentals | null;
@@ -163,4 +191,5 @@ export interface AppData {
   brokers: Brokers | null;
   vix: Vix | null;
   bigMoves: BigMoves | null;
+  sectors: Sectors | null;
 }
