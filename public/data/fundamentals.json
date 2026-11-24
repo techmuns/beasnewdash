@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-24T14:46:01.302Z",
+  "generatedAt": "2026-11-24T23:27:28.644Z",
   "source": "screener.in (public company pages)",
   "tickers": {
     "ICICIBANK": {
@@ -49,7 +49,7 @@
       "sectorKind": "other",
       "marketCap": 9302,
       "revenueGrowthPct": 50,
-      "profitGrowthPct": 138,
+      "profitGrowthPct": 135,
       "netMarginPct": -6.5,
       "roePct": -0.92,
       "profitability": {
