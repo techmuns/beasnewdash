@@ -67,14 +67,14 @@ async function run() {
   if (!raw?.posts?.length) {
     // Telegram skipped this run (no creds / connection failed): keep the feed,
     // only pruning calls that have aged out of the rolling window.
-    const kept = prior.filter((c) => c.date && c.date >= cutoff);
+    const kept = dedupe(prior).filter((c) => c.date && c.date >= cutoff);
     if (prior.length && kept.length === prior.length) {
       console.log(`brokers.json: no new Telegram capture — kept the existing ${prior.length} calls.`);
       return;
     }
     if (kept.length) {
       write(kept, pdfRead, pdfReadCutoff, existing?.note ?? null);
-      console.log(`brokers.json: no new capture — pruned to ${kept.length} calls inside ${WINDOW_DAYS}d.`);
+      console.log(`brokers.json: no new capture — ${prior.length} held calls -> ${kept.length} after dedupe/window.`);
       return;
     }
     writeEmpty(
@@ -118,7 +118,7 @@ async function run() {
   }
 
   const merged = dedupe([...prior, ...fresh]).filter((c) => c.date && c.date >= cutoff);
-  const added = merged.length - dedupe(prior).filter((c) => c.date && c.date >= cutoff).length;
+  const added = merged.length - dedupe(prior).filter((c) => c.date && c.date >= cutoff).length; // net change
   write(merged, pdfRead, pdfReadCutoff, merged.length ? null : 'Telegram connected but no broker calls resolved to our 5 companies in the window.');
 
   console.log('\n=== brokers.json ===');
@@ -128,23 +128,44 @@ async function run() {
   console.log(`  -> ${OUT_PATH}`);
 }
 
-// One call per (ticker, broker, published date, kind). A later sighting only
-// FILLS fields the held copy left null — it never overwrites a stated figure.
+// One call per (ticker, broker, published date, kind). The same house is often
+// written two ways — "Antique" in a text digest, "Antique Stock Broking" on its
+// PDF — so brokers match when one normalised name is a word-prefix of the other.
+// The same post seen as text AND as PDF is one call even if only one of them
+// flagged it as an initiation. A repeat sighting only FILLS fields the held copy
+// left null — it never overwrites a stated figure. PDF reads go first (richer).
 function dedupe(calls) {
-  const seen = new Map();
-  for (const c of calls) {
-    const k = [c.ticker, normBroker(c.broker), c.date, c.kind || 'view'].join('|');
-    const held = seen.get(k);
-    if (!held) { seen.set(k, { ...c, kind: c.kind || 'view' }); continue; }
+  const ordered = [...calls].sort((a, b) => (a.via === b.via ? 0 : a.via === 'pdf' ? -1 : 1));
+  const groups = new Map(); // ticker|date -> held calls
+  const out = [];
+  for (const raw of ordered) {
+    const c = { ...raw, kind: raw.kind === 'initiation' ? 'initiation' : 'view' };
+    const gk = `${c.ticker}|${c.date}`;
+    const group = groups.get(gk) || [];
+    const held = group.find((h) => sameBroker(h.broker, c.broker) && (h.kind === c.kind || (h.url && h.url === c.url)));
+    if (!held) { group.push(c); groups.set(gk, group); out.push(c); continue; }
     for (const f of ['rating', 'stance', 'targetPrice', 'upsidePct', 'oneLineThesis', 'resultView', 'url']) {
       if (held[f] == null && c[f] != null) held[f] = c[f];
     }
+    // The text parser reads the broker's own line for THIS company, so its kind
+    // wins; otherwise either sighting flagging an initiation is enough.
+    if (c.via === 'text' && held.via === 'pdf') held.kind = c.kind;
+    else if (c.kind === 'initiation') held.kind = 'initiation';
+    if (c.broker && c.broker.length < (held.broker || '').length) held.broker = c.broker; // "Antique", not "Antique Stock Broking"
     if (isGeneric(held.headline) && c.headline && !isGeneric(c.headline)) held.headline = c.headline;
   }
-  return [...seen.values()];
+  for (const c of out) if (!c.stance && c.rating && STANCE_OF[c.rating]) c.stance = STANCE_OF[c.rating];
+  return out;
 }
 function normBroker(b) {
-  return String(b || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\b(ltd|limited|securities|research)\b/g, '').trim();
+  return String(b || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\b(ltd|limited|securities)\b/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function sameBroker(x, y) {
+  const a = normBroker(x).split(' ').filter(Boolean);
+  const b = normBroker(y).split(' ').filter(Boolean);
+  if (!a.length || !b.length) return a.length === b.length;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.every((w, i) => long[i] === w);
 }
 function isGeneric(h) {
   return !h || /research note$|published a report$/i.test(h);
@@ -190,7 +211,9 @@ async function extractPdf(post, allowed) {
     const { text } = await callBedrock({ system: PDF_SYSTEM, user, maxTokens: 700 });
     const arr = parseJsonReply(text);
     if (!Array.isArray(arr)) return { calls: [], ok: false };
-    const kind = /\binitiat(?:ing|es|ed|ion)\b/i.test(`${post.pdfName || ''} ${post.text || ''}`) ? 'initiation' : 'view';
+    // A caption can be a multi-company digest, so only the PDF's own filename
+    // can mark it as an initiation (the text parser judges captions line by line).
+    const kind = /initiat(?:ing|es|ed|ion)/i.test(post.pdfName || '') ? 'initiation' : 'view';
     const out = [];
     for (const e of arr) {
       const ticker = String(e.ticker || '').toUpperCase();
