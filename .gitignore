@@ -9,3 +9,4 @@ npm-debug.log*
 *.tsbuildinfo
 # Intermediate Telegram capture (may hold broker-PDF text) — never committed.
 public/data/telegram-raw.json
+__pycache__/

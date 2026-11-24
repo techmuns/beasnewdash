@@ -7,9 +7,22 @@ name: Broker feed refresh (Telegram)
 # Needs secrets TELEGRAM_CREDENTIALS (Telethon StringSession) and BEDROCK_API_KEY.
 # If TELEGRAM_CREDENTIALS is absent the collector skips and the honest empty broker
 # state is preserved — the workflow still succeeds. Runs a few times a day.
+#
+# brokers.json ACCUMULATES (rolling 120 days, de-duped), so normal runs only need
+# the latest ~500 messages per channel. For a one-time deep backfill run this
+# workflow manually with e.g. per_channel=3000, pdf_per_run=100.
 
 on:
   workflow_dispatch:
+    inputs:
+      per_channel:
+        description: "Messages to scan per channel this run (blank = 500; deep backfill e.g. 3000)"
+        required: false
+        default: ""
+      pdf_per_run:
+        description: "Max NEW broker PDFs to read this run (blank = 30; backfill e.g. 100)"
+        required: false
+        default: ""
   schedule:
     # 06:12 and 15:12 UTC — morning and post-close, off the busy :00 mark.
     - cron: "12 6,15 * * 1-5"
@@ -23,7 +36,7 @@ concurrency:
 jobs:
   brokers:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45  # headroom for a manual deep backfill
     permissions:
       contents: write
     steps:
@@ -51,6 +64,9 @@ jobs:
         continue-on-error: true
         env:
           TELEGRAM_CREDENTIALS: ${{ secrets.TELEGRAM_CREDENTIALS }}
+          # Manual-run overrides; blank (and every scheduled run) -> script defaults 500 / 30.
+          TELEGRAM_PER_CHANNEL: ${{ github.event.inputs.per_channel }}
+          TELEGRAM_PDF_PER_RUN: ${{ github.event.inputs.pdf_per_run }}
         run: python3 scripts/collect-telegram.py
 
       # ---- 2. Parse text + AI-extract PDF figures -> brokers.json ----
@@ -60,6 +76,8 @@ jobs:
           BEDROCK_API_KEY: ${{ secrets.BEDROCK_API_KEY }}
           BEDROCK_REGION: ${{ vars.BEDROCK_REGION }}
           BEDROCK_MODEL_IDS: ${{ vars.BEDROCK_MODEL_IDS }}
+          # AI budget follows the same input, so the builder reads every PDF the collector fetched.
+          BROKER_MAX_PDF_AI: ${{ github.event.inputs.pdf_per_run }}
         run: node scripts/build-brokers.mjs
 
       - name: Refresh metadata
