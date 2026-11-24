@@ -17,6 +17,12 @@ on:
     # 14:07 UTC (19:37 IST). Off the :00 mark where GitHub's cron queue is busiest.
     - cron: "7 14 * * 1-5"
 
+# Both data workflows commit to main and both regenerate metadata.json, so they
+# must never push at the same time — queue them (don't cancel) on one group.
+concurrency:
+  group: data-commit
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -25,10 +31,10 @@ jobs:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "22"
 
@@ -114,7 +120,11 @@ jobs:
             fi
             echo "Push rejected (attempt $attempt) — fetching + rebasing onto fresh main..."
             git fetch origin main
-            git rebase origin/main || { echo "Rebase failed — aborting."; git rebase --abort; exit 1; }
+            # Our files and the other workflow's never overlap except the derived
+            # metadata.json: keep ours on conflict, then regenerate it from the
+            # combined data and amend so it reflects both runs.
+            git rebase -X theirs origin/main || { echo "Rebase failed — aborting."; git rebase --abort; exit 1; }
+            node scripts/build-metadata.mjs && git add public/data/metadata.json && git commit --amend --no-edit -q || true
             sleep $((attempt * 2))
           done
           echo "Push still failing after 4 attempts."
