@@ -14,6 +14,12 @@ on:
     # 06:12 and 15:12 UTC — morning and post-close, off the busy :00 mark.
     - cron: "12 6,15 * * 1-5"
 
+# Both data workflows commit to main and both regenerate metadata.json, so they
+# must never push at the same time — queue them (don't cancel) on one group.
+concurrency:
+  group: data-commit
+  cancel-in-progress: false
+
 jobs:
   brokers:
     runs-on: ubuntu-latest
@@ -22,10 +28,10 @@ jobs:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "22"
 
@@ -75,7 +81,8 @@ jobs:
           git commit -m "Broker feed refresh ($(date -u +%Y-%m-%d))"
           for attempt in 1 2 3 4; do
             if git push origin HEAD:main; then exit 0; fi
-            git fetch origin main && git rebase origin/main || { git rebase --abort; exit 1; }
+            git fetch origin main && git rebase -X theirs origin/main || { git rebase --abort; exit 1; }
+            node scripts/build-metadata.mjs && git add public/data/metadata.json && git commit --amend --no-edit -q || true
             sleep $((attempt * 2))
           done
           exit 1
