@@ -7,6 +7,8 @@ export const STANCE_OF = {
   'STRONG BUY': 'bullish', BUY: 'bullish', ADD: 'bullish', ACCUMULATE: 'bullish', OUTPERFORM: 'bullish', OVERWEIGHT: 'bullish',
   HOLD: 'neutral', NEUTRAL: 'neutral', 'EQUAL WEIGHT': 'neutral', 'MARKET PERFORM': 'neutral',
   REDUCE: 'bearish', SELL: 'bearish', UNDERPERFORM: 'bearish', UNDERWEIGHT: 'bearish',
+  // Rating words some houses print in PDFs (e.g. Sharekhan's "Positive").
+  POSITIVE: 'bullish', NEGATIVE: 'bearish',
 };
 const RATING_WORDS = 'STRONG BUY|BUY|ADD|ACCUMULATE|OUTPERFORM|OVERWEIGHT|HOLD|NEUTRAL|EQUAL[- ]WEIGHT|MARKET PERFORM|REDUCE|SELL|UNDERPERFORM|UNDERWEIGHT';
 const RATING_CELL = new RegExp(`^(?:${RATING_WORDS})$`);
