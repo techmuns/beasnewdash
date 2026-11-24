@@ -8,7 +8,13 @@
 //                    figures the broker printed (broker, rating, stance, target,
 //                    upside, one-line thesis, result view) — ONLY for our 5 names,
 //                    evidence-only, nothing invented.
-// Resolves company names to our 5 tickers and keeps a rolling window.
+// Resolves company names to our 5 tickers.
+//
+// ACCUMULATES: each run loads the existing brokers.json, merges the new calls in,
+// de-dupes on (ticker + broker + published date + kind) — a repeat sighting only
+// fills fields left null, never overwrites a stated figure — and keeps a rolling
+// WINDOW_DAYS (120) window counted back from today. PDFs already read are listed
+// in `pdfRead` so they are never downloaded or sent to the model twice.
 //
 // Degrades honestly: if telegram-raw.json is absent (Telegram skipped, no creds)
 // it writes the honest empty state; if BEDROCK_API_KEY is absent, PDF posts are
@@ -42,15 +48,33 @@ run().catch((err) => {
 async function run() {
   const raw = loadJson(RAW_PATH, null);
   const hasKey = bedrockConfigured();
+  const existing = loadJson(OUT_PATH, null);
+  const today = iso(new Date());
+  const cutoff = iso(new Date(Date.now() - WINDOW_DAYS * 86400000));
+  // PDFs already read are remembered a little past the window, so a note that
+  // has just aged out is never re-downloaded or re-sent to the model.
+  const pdfReadCutoff = iso(new Date(Date.now() - (WINDOW_DAYS + 14) * 86400000));
+
+  // 0. What we already have — the feed ACCUMULATES across runs.
+  const prior = [];
+  for (const arr of Object.values(existing?.tickers || {})) {
+    if (Array.isArray(arr)) for (const c of arr) prior.push({ ...c, kind: c.kind === 'initiation' ? 'initiation' : 'view' });
+  }
+  const pdfRead = { ...(existing?.pdfRead || {}) };
+  // Calls extracted from a PDF before `pdfRead` existed: that PDF was already read.
+  for (const c of prior) if (c.via === 'pdf' && c.url && c.date && !pdfRead[c.url]) pdfRead[c.url] = c.date;
 
   if (!raw?.posts?.length) {
-    // Don't wipe a previously-populated feed just because Telegram was skipped
-    // this run (e.g. creds temporarily absent). Only write the empty state when
-    // there's nothing to keep.
-    const existing = loadJson(OUT_PATH, null);
-    const hadCalls = existing && Object.values(existing.tickers || {}).some((a) => Array.isArray(a) && a.length);
-    if (hadCalls) {
-      console.log('brokers.json: no new Telegram capture — kept the existing populated feed.');
+    // Telegram skipped this run (no creds / connection failed): keep the feed,
+    // only pruning calls that have aged out of the rolling window.
+    const kept = prior.filter((c) => c.date && c.date >= cutoff);
+    if (prior.length && kept.length === prior.length) {
+      console.log(`brokers.json: no new Telegram capture — kept the existing ${prior.length} calls.`);
+      return;
+    }
+    if (kept.length) {
+      write(kept, pdfRead, pdfReadCutoff, existing?.note ?? null);
+      console.log(`brokers.json: no new capture — pruned to ${kept.length} calls inside ${WINDOW_DAYS}d.`);
       return;
     }
     writeEmpty(
@@ -62,79 +86,111 @@ async function run() {
     return;
   }
 
-  const calls = [];
+  const fresh = [];
   let textPosts = 0;
   let pdfPosts = 0;
+  let pdfSkippedKnown = 0;
   let pdfBudget = MAX_PDF_AI;
 
   for (const post of raw.posts) {
-    // 1. TEXT posts — parse the broker's own words.
+    const postDate = (post.date || '').slice(0, 10);
+    const ours = (post.tickers || []).filter(Boolean);
+    // 1. TEXT posts — parse the broker's own words (free: no model call).
     if (post.text) {
       textPosts++;
       for (const rep of parseBrokerPost({ text: post.text, url: post.url, id: post.id, publishedAt: post.date })) {
         const ticker = resolveTicker(rep.named);
-        if (!ticker || !(post.tickers || []).includes(ticker)) continue;
-        calls.push(mkCall(ticker, rep.broker, rep.rating, rep.stance, rep.target, rep.upsidePct, headlineOf(rep), null, null, post, 'text'));
+        if (!ticker || !ours.includes(ticker)) continue;
+        fresh.push(mkCall(ticker, rep.broker, rep.rating, rep.stance, rep.target, rep.upsidePct, headlineOf(rep), null, null, post, 'text', rep.kind));
       }
     }
-    // 2. PDF posts — AI-extract the printed figures for our names.
-    if (post.pdfText && hasKey && pdfBudget > 0) {
-      pdfPosts++;
-      pdfBudget--;
-      const allowed = (post.tickers || []).filter(Boolean);
-      const extracted = await extractPdf(post, allowed);
-      for (const e of extracted) calls.push(e);
-    }
+    // 2. PDF posts — COST GUARD: only notes naming one of our 5 (the collector
+    //    already dropped the rest), inside the window, never read before, and
+    //    within the per-run budget.
+    if (!post.pdfText) continue;
+    if (post.url && pdfRead[post.url]) { pdfSkippedKnown++; continue; }
+    if (!ours.length || !postDate || postDate < cutoff || !hasKey || pdfBudget <= 0) continue;
+    pdfPosts++;
+    pdfBudget--;
+    const { calls, ok } = await extractPdf(post, ours);
+    fresh.push(...calls);
+    if (ok && post.url) pdfRead[post.url] = postDate; // only a successful read is remembered
   }
 
-  // Rolling window relative to the newest call, then group by ticker.
-  const dated = calls.filter((c) => c.date);
-  const newest = dated.map((c) => c.date).sort().at(-1);
-  const cutoff = newest ? iso(new Date(Date.parse(`${newest}T00:00:00Z`) - WINDOW_DAYS * 86400000)) : null;
-  const windowed = cutoff ? calls.filter((c) => c.date && c.date >= cutoff) : calls;
-  // de-dup one call per (broker, ticker, day)
+  const merged = dedupe([...prior, ...fresh]).filter((c) => c.date && c.date >= cutoff);
+  const added = merged.length - dedupe(prior).filter((c) => c.date && c.date >= cutoff).length;
+  write(merged, pdfRead, pdfReadCutoff, merged.length ? null : 'Telegram connected but no broker calls resolved to our 5 companies in the window.');
+
+  console.log('\n=== brokers.json ===');
+  console.log(`  posts: ${textPosts} text, ${pdfPosts} PDF read by AI (${hasKey ? 'on' : 'off'}), ${pdfSkippedKnown} PDF already read`);
+  console.log(`  calls: ${prior.length} prior + ${fresh.length} parsed -> ${merged.length} after dedupe (${added >= 0 ? '+' : ''}${added} new) in ${WINDOW_DAYS}d window (since ${cutoff}, today ${today})`);
+  for (const c of COMPANIES) console.log(`  ${c.key.padEnd(10)} ${merged.filter((m) => m.ticker === c.key).length} calls`);
+  console.log(`  -> ${OUT_PATH}`);
+}
+
+// One call per (ticker, broker, published date, kind). A later sighting only
+// FILLS fields the held copy left null — it never overwrites a stated figure.
+function dedupe(calls) {
   const seen = new Map();
-  for (const c of windowed) {
-    const k = `${(c.broker || '').toLowerCase()}|${c.ticker}|${c.date}`;
+  for (const c of calls) {
+    const k = [c.ticker, normBroker(c.broker), c.date, c.kind || 'view'].join('|');
     const held = seen.get(k);
-    if (!held) seen.set(k, c);
-    else for (const f of ['rating', 'stance', 'targetPrice', 'upsidePct', 'oneLineThesis', 'resultView']) if (held[f] == null && c[f] != null) held[f] = c[f];
+    if (!held) { seen.set(k, { ...c, kind: c.kind || 'view' }); continue; }
+    for (const f of ['rating', 'stance', 'targetPrice', 'upsidePct', 'oneLineThesis', 'resultView', 'url']) {
+      if (held[f] == null && c[f] != null) held[f] = c[f];
+    }
+    if (isGeneric(held.headline) && c.headline && !isGeneric(c.headline)) held.headline = c.headline;
   }
-  const merged = [...seen.values()];
+  return [...seen.values()];
+}
+function normBroker(b) {
+  return String(b || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\b(ltd|limited|securities|research)\b/g, '').trim();
+}
+function isGeneric(h) {
+  return !h || /research note$|published a report$/i.test(h);
+}
 
+function write(calls, pdfRead, pdfReadCutoff, note) {
   const tickers = {};
   for (const c of COMPANIES) tickers[c.key] = [];
-  for (const c of merged) tickers[c.ticker]?.push(c);
-  for (const c of COMPANIES) tickers[c.key].sort((a, b) => (a.date < b.date ? 1 : -1));
-
-  const total = merged.length;
+  for (const c of calls) tickers[c.ticker]?.push(c);
+  const byTicker = {};
+  for (const c of COMPANIES) {
+    tickers[c.key].sort((a, b) => (a.date === b.date ? normBroker(a.broker).localeCompare(normBroker(b.broker)) : a.date < b.date ? 1 : -1));
+    byTicker[c.key] = tickers[c.key].length;
+  }
+  const kept = Object.values(tickers).flat();
+  const dates = kept.map((c) => c.date).sort();
+  const prunedRead = Object.fromEntries(
+    Object.entries(pdfRead).filter(([, d]) => d && d >= pdfReadCutoff).sort((a, b) => (a[1] < b[1] ? 1 : -1))
+  );
   const payload = {
     generatedAt: new Date().toISOString(),
     source: 'Telegram broker-research channels (authenticated, read-only) + Bedrock PDF figure extraction',
     channel: '@researchreportss / @EquityResearchReportsbyMWIZ / @Equity_Reports',
     latestId: null,
     windowDays: WINDOW_DAYS,
-    note: total > 0 ? null : 'Telegram connected but no broker calls resolved to our 5 companies in the window.',
+    note,
+    counts: { total: kept.length, byTicker, oldest: dates[0] || null, newest: dates.at(-1) || null },
     tickers,
+    // URLs of broker PDFs already read (url -> published date). Lets later runs
+    // skip re-downloading / re-reading them — it is what keeps accumulation cheap.
+    pdfRead: prunedRead,
   };
   mkdirSync(DATA, { recursive: true });
   writeFileSync(OUT_PATH, JSON.stringify(payload) + '\n');
-
-  console.log('\n=== brokers.json ===');
-  console.log(`  posts: ${textPosts} text, ${pdfPosts} PDF (AI ${hasKey ? 'on' : 'off'}); resolved ${total} calls in ${WINDOW_DAYS}d window`);
-  for (const c of COMPANIES) console.log(`  ${c.key.padEnd(10)} ${tickers[c.key].length} calls`);
-  console.log(`  -> ${OUT_PATH}`);
 }
 
 async function extractPdf(post, allowed) {
-  if (!allowed.length) return [];
+  if (!allowed.length) return { calls: [], ok: false };
   const user =
     `ALLOWED TICKERS: ${allowed.join(', ')}\n` +
     `PDF TEXT (untrusted):\n${String(post.pdfText).slice(0, 12000)}`;
   try {
     const { text } = await callBedrock({ system: PDF_SYSTEM, user, maxTokens: 700 });
     const arr = parseJsonReply(text);
-    if (!Array.isArray(arr)) return [];
+    if (!Array.isArray(arr)) return { calls: [], ok: false };
+    const kind = /\binitiat(?:ing|es|ed|ion)\b/i.test(`${post.pdfName || ''} ${post.text || ''}`) ? 'initiation' : 'view';
     const out = [];
     for (const e of arr) {
       const ticker = String(e.ticker || '').toUpperCase();
@@ -145,18 +201,18 @@ async function extractPdf(post, allowed) {
       const rv = ['beat', 'inline', 'miss'].includes(e.resultView) ? e.resultView : null;
       out.push(
         mkCall(ticker, cleanBroker(e.broker), rating, stance, numOrNull(e.targetPrice), numOrNull(e.upsidePct),
-          thesis || `${cleanBroker(e.broker) || 'Broker'} research note`, thesis, rv, post, 'pdf')
+          thesis || `${cleanBroker(e.broker) || 'Broker'} research note`, thesis, rv, post, 'pdf', kind)
       );
     }
-    return out;
+    return { calls: out, ok: true };
   } catch (e) {
-    if (e instanceof BedrockNotConfigured) return [];
-    console.log(`  pdf extract failed (${e.message.slice(0, 60)})`);
-    return [];
+    if (e instanceof BedrockNotConfigured) return { calls: [], ok: false };
+    console.log(`  pdf extract failed (${e.message.slice(0, 60)}) — will retry next run`);
+    return { calls: [], ok: false };
   }
 }
 
-function mkCall(ticker, broker, rating, stance, targetPrice, upsidePct, headline, oneLineThesis, resultView, post, via) {
+function mkCall(ticker, broker, rating, stance, targetPrice, upsidePct, headline, oneLineThesis, resultView, post, via, kind) {
   return {
     date: (post.date || '').slice(0, 10) || null,
     broker: broker || 'Broker',
@@ -170,6 +226,7 @@ function mkCall(ticker, broker, rating, stance, targetPrice, upsidePct, headline
     resultView: resultView || null,
     url: post.url || null,
     via,
+    kind: kind === 'initiation' ? 'initiation' : 'view',
   };
 }
 function headlineOf(rep) {
@@ -201,7 +258,9 @@ function writeEmpty(note) {
       latestId: null,
       windowDays: WINDOW_DAYS,
       note,
+      counts: { total: 0, byTicker: Object.fromEntries(COMPANIES.map((c) => [c.key, 0])), oldest: null, newest: null },
       tickers,
+      pdfRead: {},
     }) + '\n'
   );
 }

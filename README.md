@@ -63,6 +63,13 @@ Set as GitHub Actions secrets (`BEDROCK_*` also as repo *variables* where noted)
 | `TELEGRAM_CREDENTIALS` | the authenticated broker feed (read-only Telethon) | broker strip shows its honest empty state |
 | `BEDROCK_REGION`, `BEDROCK_MODEL_IDS` (vars) | region / model-fallback chain | `us-east-1` + a sane default chain |
 
+The broker feed **accumulates**: each run scans the latest 500 messages per channel, merges new
+calls into `brokers.json`, de-dupes on ticker + broker + date + kind and keeps a rolling 120-day
+window. Only posts naming one of the 5 companies are kept, so only their PDFs are downloaded and
+read by AI (≤30 new per run). A PDF that has already been read is never re-read. For a one-time
+deep backfill, use Actions → *Broker feed refresh* → Run workflow with `per_channel=3000` and
+`pdf_per_run=100`.
+
 Daily data (`daily-refresh.yml`) and the broker feed (`broker-refresh.yml`) run on cron and
 commit the refreshed JSON back to `main`, which auto-deploys.
 

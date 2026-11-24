@@ -108,6 +108,7 @@ export interface BrokerCall {
   resultView?: 'beat' | 'inline' | 'miss' | null;
   url?: string;
   via?: 'text' | 'pdf';
+  kind?: 'initiation' | 'view';
 }
 export interface Brokers {
   generatedAt: string;
