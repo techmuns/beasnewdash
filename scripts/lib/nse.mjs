@@ -50,7 +50,7 @@ export async function fetchBhavDelivery(date) {
 }
 
 /**
- * Parse sec_bhavdata_full for the EQ series. Returns { SYMBOL: {volume,
+ * Parse sec_bhavdata_full for the EQ and BE series. Returns { SYMBOL: {volume,
  * deliveryQty, deliveryPct, close} }. Columns captured:
  *   TTL_TRD_QNTY -> volume, DELIV_QTY -> deliveryQty,
  *   DELIV_PER    -> deliveryPct, CLOSE_PRICE -> close.
@@ -78,12 +78,18 @@ export function parseDeliveryCSV(csv) {
   };
 
   const out = {};
+  const keptSeries = {}; // sym -> the series we stored ('EQ' wins over 'BE')
   for (let i = 1; i < lines.length; i++) {
     const cells = lines[i].split(',');
     if (cells.length <= dpIdx) continue;
-    if (String(cells[serIdx]).trim() !== 'EQ') continue;
+    // Keep normal 'EQ' AND Trade-to-Trade 'BE' (NSE shifts volatile small-caps
+    // like E2E into BE for stretches; same columns, same meaning). If a symbol
+    // somehow appears in both on one day, prefer EQ.
+    const series = String(cells[serIdx]).trim();
+    if (series !== 'EQ' && series !== 'BE') continue;
     const sym = String(cells[symIdx]).trim().toUpperCase();
     if (!sym) continue;
+    if (keptSeries[sym] === 'EQ' && series === 'BE') continue;
     const deliveryPct = numAt(cells, dpIdx);
     out[sym] = {
       volume: numAt(cells, volIdx),
@@ -91,6 +97,7 @@ export function parseDeliveryCSV(csv) {
       deliveryPct,
       close: numAt(cells, clIdx),
     };
+    keptSeries[sym] = series;
   }
   return out;
 }

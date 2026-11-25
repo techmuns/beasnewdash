@@ -31,11 +31,6 @@ export default function EventReactionsTab({ data, company }: { data: AppData; co
       <PageHeader
         icon={CalendarClock}
         title="Event Reactions"
-        subtitle={
-          mode === 'company'
-            ? 'Every quarter the company reports results. Did a good quarter make the stock jump the next day?'
-            : 'Which type of company moves most when results or rate decisions land? Compared using a few well-known peers per sector.'
-        }
         accent={mode === 'sector' ? UI.green : color}
         right={
           <Segmented
@@ -291,16 +286,17 @@ function BrokerPanel({ data, company }: { data: AppData; company: string }) {
   );
 }
 
-const RESULT_VIEW: Record<string, { label: string; color: string }> = {
-  beat: { label: 'Beat', color: UI.green },
-  inline: { label: 'In-line', color: UI.goldDark },
-  miss: { label: 'Miss', color: UI.red },
+const RESULT_VIEW: Record<string, { label: string; color: string; hint: string }> = {
+  beat: { label: 'Beat estimates', color: UI.green, hint: 'This broker says the quarter came in ahead of market estimates.' },
+  inline: { label: 'In line', color: UI.goldDark, hint: 'This broker says the quarter was roughly in line with estimates.' },
+  miss: { label: 'Missed estimates', color: UI.red, hint: 'This broker says the quarter fell short of market estimates.' },
 };
 
 function BrokerRow({ c }: { c: BrokerCall }) {
   const col = ratingColor(c.stance);
   const rv = c.resultView ? RESULT_VIEW[c.resultView] : null;
-  const thesis = c.oneLineThesis && c.oneLineThesis !== c.headline ? c.oneLineThesis : null;
+  // Always show the broker's own reasoning (skip only a generic placeholder headline).
+  const detail = c.oneLineThesis || (c.headline && !/research note$|published a report$/i.test(c.headline) ? c.headline : null);
   const body = (
     <div className="rounded-lg border border-black/[0.06] px-2.5 py-2">
       <div className="flex items-center justify-between gap-2">
@@ -309,7 +305,7 @@ function BrokerRow({ c }: { c: BrokerCall }) {
           <div className="flex items-center gap-1.5 text-[10.5px] text-fdc-grey">
             {c.date ? dateLabel(c.date) : '—'}
             {rv && (
-              <span className="rounded px-1 py-px text-[9.5px] font-bold" style={{ background: `${rv.color}1A`, color: rv.color }}>
+              <span title={rv.hint} className="cursor-help whitespace-nowrap rounded px-1 py-px text-[9.5px] font-bold" style={{ background: `${rv.color}1A`, color: rv.color }}>
                 {rv.label}
               </span>
             )}
@@ -330,7 +326,7 @@ function BrokerRow({ c }: { c: BrokerCall }) {
           )}
         </div>
       </div>
-      {thesis && <p className="mt-1 text-[11px] leading-snug text-fdc-grey">“{thesis}”</p>}
+      {detail && <p className="mt-1 text-[11px] leading-snug text-fdc-grey">“{detail}”</p>}
     </div>
   );
   return c.url ? (

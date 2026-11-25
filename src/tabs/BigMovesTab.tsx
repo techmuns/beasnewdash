@@ -39,7 +39,6 @@ export default function BigMovesTab({ data, company, compareAll }: { data: AppDa
       <PageHeader
         icon={Zap}
         title="Big Moves"
-        subtitle="Every day the stock jumped or dropped more than 5%. What actually caused it? We check the real filings, results and deals — and say so honestly, or say we don’t know."
         accent={accent}
         right={<Segmented value={dir} options={DIR_OPTS} onChange={(v) => setDir(v as Dir)} accent={accent} />}
       />

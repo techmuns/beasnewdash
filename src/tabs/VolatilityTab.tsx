@@ -31,7 +31,6 @@ export default function VolatilityTab({ data, company, compareAll }: { data: App
       <PageHeader
         icon={Thermometer}
         title="Volatility"
-        subtitle="How much the stock jumps around day to day — from calm to nervous."
         accent={compareAll ? UI.green : companyColor(company)}
       />
       {compareAll ? <CompareAll data={data} /> : <Single data={data} company={company} />}
