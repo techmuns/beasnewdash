@@ -18,6 +18,12 @@ import {
 import { compactShares, pct, priceInr, dateLabel } from '../lib/format';
 
 const TF_OPTS = TIMEFRAMES.map((t) => ({ value: t.value, label: t.label }));
+const WINDOW_LABEL: Record<Timeframe, string> = {
+  '3M': 'the last 3 months',
+  '6M': 'the last 6 months',
+  '1Y': 'the last year',
+  '2Y': 'the last 2 years',
+};
 
 export default function VolumeDeliveryTab({
   data,
@@ -36,7 +42,6 @@ export default function VolumeDeliveryTab({
       <PageHeader
         icon={BarChart3}
         title="Volume & Delivery"
-        subtitle={compareAll ? 'How much of each company’s trading is stock people keep — all five side by side.' : undefined}
         accent={compareAll ? '#00973D' : companyColor(company)}
         right={<Segmented value={tf} options={TF_OPTS} onChange={(v) => setTf(v as Timeframe)} accent={companyColor(company)} />}
       />
@@ -57,7 +62,7 @@ function SingleCompany({ data, company, days, tf }: { data: AppData; company: st
   const meta = COMPANY_BY_KEY[company];
 
   const points = useMemo(() => buildWindow(series, days), [series, days]);
-  const badge = useMemo(() => deliveryBadge(series.deliveryPct), [series]);
+  const badge = useMemo(() => deliveryBadge(points.map((p) => p.deliveryPct), WINDOW_LABEL[tf]), [points, tf]);
   const stats = useMemo(() => windowStats(points), [points]);
 
   return (
@@ -102,7 +107,7 @@ function SingleCompany({ data, company, days, tf }: { data: AppData; company: st
             <span className="grid h-7 w-7 place-items-center rounded-lg" style={{ background: `${badge.color}1A`, color: badge.color }}>
               <TrendingUp size={15} strokeWidth={2.4} />
             </span>
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-fdc-grey">Right now</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-fdc-grey">Holders vs traders</span>
           </div>
           <div className="mt-2 text-[17px] font-extrabold leading-tight" style={{ color: badge.color }}>
             {badge.label}

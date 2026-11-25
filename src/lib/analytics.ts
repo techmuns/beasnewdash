@@ -57,14 +57,6 @@ export function buildWindow(series: TickerSeries, days: number): WindowPoint[] {
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
-function lastNonNull<T>(xs: (T | null)[], n: number): T[] {
-  const out: T[] = [];
-  for (let i = xs.length - 1; i >= 0 && out.length < n; i--) {
-    if (xs[i] != null) out.push(xs[i] as T);
-  }
-  return out;
-}
-
 export interface DeliveryBadge {
   label: string;
   detail: string;
@@ -72,60 +64,82 @@ export interface DeliveryBadge {
   recent: number | null;
   older: number | null;
   diff: number | null;
+  overall: number | null;
 }
 
 /**
- * Plain-English verdict on the recent delivery trend. Delivery % = the share of
- * each day's traded volume that was actually taken delivery of (bought to keep)
- * rather than flipped intraday. Rising, high delivery = conviction; low, flat =
- * churn. No jargon.
+ * Plain-English verdict on the delivery trend across the SELECTED timeframe.
+ * `deliveryPct` is the windowed series (e.g. the last 2 years on the 2Y toggle)
+ * and `windowLabel` names it. We split the window's non-null values into an older
+ * half and a recent half, compare their averages for the trend, and take the
+ * overall average. Delivery % = the share of each day's volume people actually
+ * kept (took delivery of) rather than traded the same day. No jargon.
  */
-export function deliveryBadge(deliveryPct: (number | null)[]): DeliveryBadge {
-  const recentVals = lastNonNull(deliveryPct, 10);
-  const olderVals = lastNonNull(deliveryPct.slice(0, Math.max(0, deliveryPct.length - 10)), 20);
-  const recent = avg(recentVals);
-  const older = avg(olderVals);
-  const diff = recent != null && older != null ? recent - older : null;
+export function deliveryBadge(deliveryPct: (number | null)[], windowLabel = 'recently'): DeliveryBadge {
+  const vals = deliveryPct.filter((v): v is number => v != null);
+  const none: DeliveryBadge = { label: 'Not enough data', detail: `Not enough delivery readings in ${windowLabel} yet.`, color: UI.grey, recent: null, older: null, diff: null, overall: null };
+  if (vals.length < 4) return none;
 
-  const r = recent ?? 0;
-  const d = diff ?? 0;
+  const mid = Math.floor(vals.length / 2);
+  const older = avg(vals.slice(0, mid))!;
+  const recent = avg(vals.slice(mid))!;
+  const overall = avg(vals)!;
+  const diff = recent - older;
+  const r0 = (x: number) => Math.round(x);
+
+  const up = diff >= 1.5;
+  const down = diff <= -1.5;
+  const high = overall >= 55;
+  const low = overall < 38;
+
   let label: string;
   let color: string;
-  let detail: string;
-
-  if (r >= 60 && d >= 2) {
-    label = 'Buyers holding on';
+  let tail: string;
+  if (high && up) {
+    label = 'Buyers accumulating';
     color = UI.green;
-    detail = 'People are keeping most of what they buy, and that share is rising.';
-  } else if (d >= 3) {
-    label = 'More real buying';
+    tail = 'real buyers are slowly accumulating';
+  } else if (up) {
+    label = 'More holding than before';
     color = UI.greenLighter;
-    detail = 'A bigger share of each day’s trading is being kept than before.';
-  } else if (r < 35 && d <= 0) {
+    tail = 'more of the volume is being kept than before';
+  } else if (low && down) {
     label = 'Mostly day-trading';
     color = UI.red;
-    detail = 'Delivery is low — most shares are bought and sold the same day, with few kept.';
-  } else if (d <= -3) {
-    label = 'Fewer are holding';
+    tail = 'most shares are traded the same day, not kept';
+  } else if (down) {
+    label = 'Holding is easing';
     color = UI.orange;
-    detail = 'Delivery is falling — more same-day trading than a few weeks ago.';
-  } else if (r >= 55) {
+    tail = 'fewer are holding than before';
+  } else if (high) {
     label = 'Steadily held';
     color = UI.green;
-    detail = 'Delivery stays high and steady — a solid base of investors keeping the stock.';
+    tail = 'a steady base of investors keeping the stock';
+  } else if (low) {
+    label = 'Mostly day-trading';
+    color = UI.goldDark;
+    tail = 'most of the volume is same-day trading';
   } else {
     label = 'A mix of holders and traders';
     color = UI.goldDark;
-    detail = 'Delivery is broadly steady — a normal mix of long-term buyers and short-term traders.';
+    tail = 'a steady mix of holders and short-term traders';
   }
+
+  const movement = up
+    ? `drifted up from ${r0(older)}% to ${r0(recent)}%`
+    : down
+      ? `slipped from ${r0(older)}% to ${r0(recent)}%`
+      : `held steady around ${r0(overall)}%`;
+  const detail = `Over ${windowLabel}, delivery has ${movement} — ${tail}.`;
 
   return {
     label,
     detail,
     color,
-    recent: recent != null ? Math.round(recent * 10) / 10 : null,
-    older: older != null ? Math.round(older * 10) / 10 : null,
-    diff: diff != null ? Math.round(diff * 10) / 10 : null,
+    recent: Math.round(recent * 10) / 10,
+    older: Math.round(older * 10) / 10,
+    diff: Math.round(diff * 10) / 10,
+    overall: Math.round(overall * 10) / 10,
   };
 }
 

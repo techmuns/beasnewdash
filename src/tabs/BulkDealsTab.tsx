@@ -27,25 +27,31 @@ export default function BulkDealsTab({ data, company }: { data: AppData; company
   }, [company]);
   const deals = useMemo(() => all.filter((d) => d.dealType === type), [all, type]);
 
-  // price line: last ~1 year, with deal markers (BUY green / SELL red)
+  // Price line spanning from the earliest deal of this type (so even old deals
+  // are visible) through today — but never less than ~12 months for context.
+  // Every deal of the selected type is plotted, so the toggle count == what's on
+  // the chart.
   const series = data.history.tickers[company];
   const pricePoints: PricePoint[] = useMemo(() => {
     const n = series.dates.length;
-    const start = Math.max(0, n - 252);
+    let start = Math.max(0, n - 252);
+    if (deals.length) {
+      const earliest = deals.reduce((m, d) => (d.date < m ? d.date : m), deals[0].date);
+      let idx = series.dates.findIndex((dt) => dt >= earliest);
+      if (idx < 0) idx = 0; // deal older than all price data → from data start
+      start = Math.max(0, Math.min(start, idx));
+    }
     return series.dates.slice(start).map((date, i) => ({ date, close: series.close[start + i] ?? null }));
-  }, [series]);
-  const firstDate = pricePoints[0]?.date ?? '0000';
+  }, [series, deals]);
   const markers: Marker[] = useMemo(
     () =>
-      deals
-        .filter((d) => d.date >= firstDate)
-        .map((d) => ({
-          date: d.date,
-          color: d.side === 'SELL' ? UI.red : UI.green,
-          label: `${d.side === 'SELL' ? 'Sold' : 'Bought'}: ${short(d.clientName)}`,
-          detail: `${compactShares(d.quantity)} shares @ ${priceInr(d.price)} · ${type} deal`,
-        })),
-    [deals, firstDate, type]
+      deals.map((d) => ({
+        date: d.date,
+        color: d.side === 'SELL' ? UI.red : UI.green,
+        label: `${d.side === 'SELL' ? 'Sold' : 'Bought'}: ${short(d.clientName)}`,
+        detail: `${compactShares(d.quantity)} shares @ ${priceInr(d.price)} · ${type} deal`,
+      })),
+    [deals, type]
   );
 
   const columns: Column<Deal>[] = [
@@ -97,7 +103,6 @@ export default function BulkDealsTab({ data, company }: { data: AppData; company
       <PageHeader
         icon={Handshake}
         title="Bulk Deals"
-        subtitle="When a big investor buys or sells a large block in one go — the exchange has to report it. Here’s who moved, and what the price did next."
         accent={color}
         right={
           <Segmented
@@ -126,7 +131,7 @@ export default function BulkDealsTab({ data, company }: { data: AppData; company
                 </Badge>
               </span>
             }
-            subtitle="Big players entering & exiting, against the price (last 12 months)"
+            subtitle="Big buyers & sellers, marked on the price"
             right={
               <Legend
                 items={[
