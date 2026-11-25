@@ -90,10 +90,19 @@ export function parseDeliveryCSV(csv) {
     const sym = String(cells[symIdx]).trim().toUpperCase();
     if (!sym) continue;
     if (keptSeries[sym] === 'EQ' && series === 'BE') continue;
-    const deliveryPct = numAt(cells, dpIdx);
+    const volume = numAt(cells, volIdx);
+    let deliveryPct = numAt(cells, dpIdx);
+    let deliveryQty = numAt(cells, dqIdx);
+    // Trade-to-Trade (BE): intraday netting is barred, so every traded share is
+    // delivered — delivery is 100% by rule. NSE leaves DELIV_QTY/DELIV_PER blank
+    // ("-") on these rows, so fill delivery as 100% of the day's volume.
+    if (series === 'BE' && deliveryPct == null) {
+      deliveryPct = 100;
+      if (deliveryQty == null) deliveryQty = volume;
+    }
     out[sym] = {
-      volume: numAt(cells, volIdx),
-      deliveryQty: numAt(cells, dqIdx),
+      volume,
+      deliveryQty,
       deliveryPct,
       close: numAt(cells, clIdx),
     };
