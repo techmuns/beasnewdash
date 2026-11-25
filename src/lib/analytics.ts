@@ -94,27 +94,27 @@ export function deliveryBadge(deliveryPct: (number | null)[]): DeliveryBadge {
   let detail: string;
 
   if (r >= 60 && d >= 2) {
-    label = 'Strong hands accumulating';
+    label = 'Buyers holding on';
     color = UI.green;
-    detail = 'Most of the volume is being kept, and delivery is climbing — buyers are holding, not flipping.';
+    detail = 'People are keeping most of what they buy, and that share is rising.';
   } else if (d >= 3) {
-    label = 'Conviction rising';
+    label = 'More real buying';
     color = UI.greenLighter;
-    detail = 'A growing share of each day’s volume is being delivered — more real buying than before.';
+    detail = 'A bigger share of each day’s trading is being kept than before.';
   } else if (r < 35 && d <= 0) {
-    label = 'Mostly trading churn';
+    label = 'Mostly day-trading';
     color = UI.red;
-    detail = 'Delivery is low — most of the volume is intraday flipping, with little stock actually changing hands to keep.';
+    detail = 'Delivery is low — most shares are bought and sold the same day, with few kept.';
   } else if (d <= -3) {
-    label = 'Holding is weakening';
+    label = 'Fewer are holding';
     color = UI.orange;
-    detail = 'Delivery is falling — more of the volume is short-term churn than a few weeks ago.';
+    detail = 'Delivery is falling — more same-day trading than a few weeks ago.';
   } else if (r >= 55) {
     label = 'Steadily held';
     color = UI.green;
     detail = 'Delivery stays high and steady — a solid base of investors keeping the stock.';
   } else {
-    label = 'Balanced holders & traders';
+    label = 'A mix of holders and traders';
     color = UI.goldDark;
     detail = 'Delivery is broadly steady — a normal mix of long-term buyers and short-term traders.';
   }

@@ -93,7 +93,7 @@ export function computeVolatility(series: TickerSeries): VolResult {
     ingredients: [
       { key: 'swing', label: 'Price swing', value: Math.round(swing), detail: `±${(Math.round(swingPct * 10) / 10).toFixed(1)}% on a typical day` },
       { key: 'agitation', label: 'Volume buzz', value: Math.round(agitation), detail: `busy days ran ${(Math.round(agitationX * 10) / 10).toFixed(1)}× normal` },
-      { key: 'weak', label: 'Weak hands', value: Math.round(weak), detail: `${Math.round(deliveryPct)}% delivery (kept, not flipped)` },
+      { key: 'weak', label: 'Day-trading', value: Math.round(weak), detail: `${Math.round(deliveryPct)}% delivery (kept, not flipped)` },
     ],
   };
 }
@@ -103,10 +103,10 @@ function readLine(swing: number, agitation: number, weak: number, delivery: numb
   const jumpy = swing >= 55;
   const churny = weak >= 55 || agitation >= 60;
   const held = weak < 40;
-  if (jumpy && held) return `Jumpy (±${swingPct.toFixed(1)}%/day), but real buyers are holding — moving with conviction.`;
-  if (jumpy && churny) return `Nervous — big swings on heavy churn with little commitment (${Math.round(delivery)}% delivery).`;
-  if (!jumpy && !churny) return `Calm — small, steady moves and buyers keeping most of what they trade.`;
-  if (churny) return `A bit restless — delivery is on the low side, so more flipping than keeping.`;
+  if (jumpy && held) return `Jumpy (±${swingPct.toFixed(1)}%/day), but people are keeping the shares — a healthy kind of busy.`;
+  if (jumpy && churny) return `Nervous — big swings with lots of day-trading and little kept (${Math.round(delivery)}% delivery).`;
+  if (!jumpy && !churny) return `Calm — small, steady moves, and people keep most of what they trade.`;
+  if (churny) return `A bit restless — not much is kept, so more day-trading than holding.`;
   return `Moderate — some movement, but nothing alarming.`;
 }
 

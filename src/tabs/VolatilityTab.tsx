@@ -31,7 +31,7 @@ export default function VolatilityTab({ data, company, compareAll }: { data: App
       <PageHeader
         icon={Thermometer}
         title="Volatility"
-        subtitle="How jumpy is the stock — and is the movement backed by real conviction or just nervous churn? A calm-to-nervous read, in plain terms."
+        subtitle="How much the stock jumps around day to day — from calm to nervous."
         accent={compareAll ? UI.green : companyColor(company)}
       />
       {compareAll ? <CompareAll data={data} /> : <Single data={data} company={company} />}
@@ -60,7 +60,7 @@ function Single({ data, company }: { data: AppData; company: string }) {
           accent={color}
           title={
             <span className="flex items-center gap-2">
-              {meta?.name} — nervousness meter
+              {meta?.name} — calm or nervous?
               <Badge color={vol.color} soft={false}>
                 {vol.band}
               </Badge>
@@ -82,8 +82,8 @@ function Single({ data, company }: { data: AppData; company: string }) {
           </div>
         </div>
         <p className="mt-3 border-t border-dashed border-black/10 pt-2.5 text-[11.5px] leading-snug text-fdc-grey">
-          Big swings with <span className="font-semibold" style={{ color: UI.green }}>high delivery</span> = moving with conviction (healthier).
-          Big swings with <span className="font-semibold" style={{ color: UI.red }}>volume spikes + low delivery</span> = truly nervous.
+          Big swings while people <span className="font-semibold" style={{ color: UI.green }}>keep the shares</span> = healthy.
+          Big swings with lots of <span className="font-semibold" style={{ color: UI.red }}>day-trading</span> = nervous.
         </p>
       </Card>
 
@@ -148,10 +148,10 @@ function CompareAll({ data }: { data: AppData }) {
 
   return (
     <Card>
-      <CardHeader icon={TrendingUp} title="Calmest → most nervous" subtitle="All five ranked by their nervousness score" right={<Badge color={vix.color} soft>India VIX {vix.latest ?? '—'} · {vix.band}</Badge>} />
+      <CardHeader icon={TrendingUp} title="Calmest → most nervous" subtitle="All five, calmest to most nervous" right={<Badge color={vix.color} soft>India VIX {vix.latest ?? '—'} · {vix.band}</Badge>} />
       <HBars data={bars} format={(n) => `${n}`} labelWidth={92} barSize={26} maxValue={100} axisTicks={5} />
       <p className="mt-2 text-[11.5px] leading-snug text-fdc-grey">
-        Lower = calmer. The score blends daily swing size, volume spikes and how much of the volume is actually kept (delivery). Hover a bar for the one-line read.
+        Lower = calmer. The score blends how big the daily swings are, how busy trading is, and how much people keep. Hover a bar for a one-line read.
       </p>
     </Card>
   );

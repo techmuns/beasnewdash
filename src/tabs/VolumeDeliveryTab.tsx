@@ -36,11 +36,7 @@ export default function VolumeDeliveryTab({
       <PageHeader
         icon={BarChart3}
         title="Volume & Delivery"
-        subtitle={
-          compareAll
-            ? 'How much of each company’s traded volume is actually bought to keep — the five side by side.'
-            : 'Every day, shares change hands. “Delivery” is the slice of that volume people actually kept, instead of flipping the same day — a read on real conviction.'
-        }
+        subtitle={compareAll ? 'How much of each company’s trading is stock people keep — all five side by side.' : undefined}
         accent={compareAll ? '#00973D' : companyColor(company)}
         right={<Segmented value={tf} options={TF_OPTS} onChange={(v) => setTf(v as Timeframe)} accent={companyColor(company)} />}
       />
@@ -79,7 +75,7 @@ function SingleCompany({ data, company, days, tf }: { data: AppData; company: st
               </Badge>
             </span>
           }
-          subtitle="Daily traded volume (bars) and the % delivered (line)"
+          subtitle="Daily trading (bars) and the share people kept (line)"
           right={
             <Legend
               items={[
@@ -92,9 +88,9 @@ function SingleCompany({ data, company, days, tf }: { data: AppData; company: st
         />
         <VolumeDelivery points={points} color={color} />
         <p className="mt-2 text-[11.5px] leading-snug text-fdc-grey">
-          Each bar is one day’s traded volume (left axis). The line is the share of that volume actually delivered —
-          bought to keep (right axis). <span className="font-semibold text-fdc-gold-dark">Gold dots</span> mark spike
-          days when volume ran 2×+ its 20-day normal.
+          Each bar is one day’s trading (left). The line is the share people kept (right).{' '}
+          <span className="font-semibold text-fdc-gold-dark">Gold dots</span> mark busy days — when trading ran more than
+          double its usual.
         </p>
       </Card>
 
@@ -140,7 +136,7 @@ function SingleCompany({ data, company, days, tf }: { data: AppData; company: st
             icon={Building2}
             accent={color}
             title="Is the business any good?"
-            subtitle="Conviction means more when the company is growing"
+            subtitle="These numbers matter more when the company is growing"
           />
           <FundamentalsStrip f={data.fundamentals?.tickers[company]} />
         </Card>
@@ -171,7 +167,7 @@ function CompareAll({ data, days, tf }: { data: AppData; days: number; tf: Timef
         title="All five, side by side"
         subtitle={
           metric === 'delivery'
-            ? 'Delivery % trend — where conviction is building vs fading'
+            ? 'Delivery % trend — where it’s rising vs falling'
             : 'Traded volume trend — where activity is picking up'
         }
         right={
@@ -225,7 +221,7 @@ function CompareAll({ data, days, tf }: { data: AppData; days: number; tf: Timef
         })}
       </div>
       <p className="mt-3 text-[11.5px] leading-snug text-fdc-grey">
-        Each mini-chart keeps the company’s own colour. {metric === 'delivery' ? 'Higher, rising lines = more of the volume is being kept, not flipped.' : 'Rising lines = more shares changing hands.'} Hover any line for the exact day.
+        Each mini-chart keeps the company’s own colour. {metric === 'delivery' ? 'Higher, rising lines = people keep more of what they trade.' : 'Rising lines = more shares changing hands.'} Hover any line for the exact day.
       </p>
     </Card>
   );
