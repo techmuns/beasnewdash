@@ -1,18 +1,16 @@
 import { useMemo, useState } from 'react';
 import {
   CalendarClock,
-  TrendingUp,
-  TrendingDown,
   Megaphone,
   Trophy,
-  ArrowRight,
   Landmark,
   MessageSquareText,
 } from 'lucide-react';
 import type { AppData, ResultRow, BrokerCall } from '../types';
-import { COMPANIES, COMPANY_BY_KEY, companyColor, UI, withAlpha } from '../lib/brand';
+import { COMPANIES, COMPANY_BY_KEY, companyColor, UI, shade } from '../lib/brand';
 import { Card, CardHeader, PageHeader, Badge } from '../components/ui/Card';
 import { Segmented } from '../components/ui/Controls';
+import { Table, type Column } from '../components/ui/Table';
 import { Legend } from '../components/charts/ChartBase';
 import { MarkedPriceLine, type Marker, type PricePoint } from '../components/charts/MarkedPriceLine';
 import { HBars, type HBarDatum } from '../components/charts/Bars';
@@ -35,8 +33,8 @@ export default function EventReactionsTab({ data, company }: { data: AppData; co
         title="Event Reactions"
         subtitle={
           mode === 'company'
-            ? 'Every quarter a company reports results. Did a good quarter make the stock jump — and did real buyers show up?'
-            : 'Which whole sector is the twitchiest when results or rate decisions land? A fair comparison, using a few liquid peers per sector.'
+            ? 'Every quarter the company reports results. Did a good quarter make the stock jump the next day?'
+            : 'Which type of company moves most when results or rate decisions land? Compared using a few well-known peers per sector.'
         }
         accent={mode === 'sector' ? UI.green : color}
         right={
@@ -61,20 +59,16 @@ export default function EventReactionsTab({ data, company }: { data: AppData; co
               accent={color}
               title={
                 <span className="flex items-center gap-2">
-                  {meta?.name} — results & the market’s reaction
+                  {meta?.name} — results and how the stock reacted
                   <Badge color={color} soft>
                     {meta?.sector}
                   </Badge>
                 </span>
               }
-              subtitle="Each quarter: was it good, and how did the stock react the next trading day?"
+              subtitle="Each quarter’s result, and how the stock moved the next day."
             />
             {rows.length ? (
-              <div className="flex flex-col gap-2.5">
-                {rows.map((r) => (
-                  <QuarterRow key={r.quarter} r={r} />
-                ))}
-              </div>
+              <QuarterTable rows={rows} accent={shade(color, -0.22)} />
             ) : (
               <p className="py-8 text-center text-[13px] text-fdc-grey">No quarterly results on record yet.</p>
             )}
@@ -85,7 +79,7 @@ export default function EventReactionsTab({ data, company }: { data: AppData; co
               icon={Landmark}
               accent={color}
               title="Results & policy days on the price"
-              subtitle="Context: result dates and RBI / US-Fed decisions on the last 12 months of price"
+              subtitle="Result dates and RBI / US-Fed decisions, on the last 12 months of price"
               right={
                 <Legend
                   items={[
@@ -114,59 +108,68 @@ export default function EventReactionsTab({ data, company }: { data: AppData; co
   );
 }
 
-/* ---------- one quarter: result + reaction ---------- */
-function QuarterRow({ r }: { r: ResultRow }) {
-  const tagColor = TAG_COLOR[r.tag] ?? UI.grey;
-  const move = r.reaction.priceMovePct;
-  const moveColor = move == null ? UI.grey : move >= 0 ? UI.green : UI.red;
-  return (
-    <div className="flex flex-col gap-2 rounded-xl border border-black/[0.06] bg-white p-3 sm:flex-row sm:items-center">
-      {/* result side */}
-      <div className="min-w-0 flex-1">
+/* ---------- results, as a simple table ---------- */
+function QuarterTable({ rows, accent }: { rows: ResultRow[]; accent: string }) {
+  const columns: Column<ResultRow>[] = [
+    {
+      key: 'quarter',
+      header: 'Quarter',
+      align: 'left',
+      render: (r) => (
         <div className="flex items-center gap-2">
-          <span className="tnum text-[13.5px] font-bold text-fdc-ink">{r.quarter}</span>
-          <Badge color={tagColor} soft>
+          <span className="tnum font-bold text-fdc-ink">{r.quarter}</span>
+          <Badge color={TAG_COLOR[r.tag] ?? UI.grey} soft>
             {r.tag}
           </Badge>
-          {r.resultDate && <span className="text-[11px] text-fdc-grey">· {dateLabel(r.resultDate)}</span>}
+          {r.resultDate && <span className="hidden text-[10.5px] text-fdc-grey sm:inline">{dateLabel(r.resultDate)}</span>}
         </div>
-        <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
-          <YoY label="Revenue" pctVal={r.revenueYoYPct} raw={r.revenue} />
-          <YoY label="Profit" pctVal={r.profitYoYPct} raw={r.netProfit} loss={r.netProfit != null && r.netProfit < 0} />
-        </div>
-      </div>
-
-      <ArrowRight size={16} className="mx-1 hidden shrink-0 text-fdc-light sm:block" />
-
-      {/* reaction side */}
-      <div className="flex shrink-0 items-center gap-3 rounded-lg px-3 py-2" style={{ background: withAlpha(moveColor, 0.08) }}>
-        <div className="text-center">
-          <div className="text-[9.5px] font-semibold uppercase tracking-wide text-fdc-grey">Stock</div>
-          <div className="tnum text-[18px] font-extrabold leading-none" style={{ color: moveColor }}>
-            {move == null ? '—' : `${move >= 0 ? '+' : ''}${move}%`}
-          </div>
-        </div>
-        <div className="border-l border-black/10 pl-3 text-[11px] leading-tight text-fdc-slate">
-          <div>
-            <span className="tnum font-semibold">{r.reaction.volumeSpikeX == null ? '—' : `${r.reaction.volumeSpikeX}×`}</span> volume
-          </div>
-          <div>
-            <span className="tnum font-semibold">{pct(r.reaction.deliveryPct, 0)}</span> delivery
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+      ),
+    },
+    { key: 'rev', header: 'Revenue', align: 'right', render: (r) => <YoYCell pctVal={r.revenueYoYPct} raw={r.revenue} /> },
+    {
+      key: 'profit',
+      header: 'Profit',
+      align: 'right',
+      render: (r) => <YoYCell pctVal={r.profitYoYPct} raw={r.netProfit} loss={r.netProfit != null && r.netProfit < 0} />,
+    },
+    {
+      key: 'react',
+      header: 'Next day',
+      align: 'right',
+      headerHint: 'How the stock moved the next trading day',
+      render: (r) => {
+        const m = r.reaction.priceMovePct;
+        const c = m == null ? UI.grey : m >= 0 ? UI.green : UI.red;
+        return (
+          <span className="tnum text-[14px] font-extrabold" style={{ color: c }}>
+            {m == null ? '—' : `${m >= 0 ? '+' : ''}${m}%`}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'vol',
+      header: 'Volume',
+      align: 'right',
+      headerHint: 'How busy trading was vs a normal day',
+      render: (r) => <span className="tnum text-fdc-slate">{r.reaction.volumeSpikeX == null ? '—' : `${r.reaction.volumeSpikeX}×`}</span>,
+    },
+    {
+      key: 'kept',
+      header: 'Kept',
+      align: 'right',
+      headerHint: 'Share of that day’s volume people kept (delivery)',
+      render: (r) => <span className="tnum text-fdc-slate">{pct(r.reaction.deliveryPct, 0)}</span>,
+    },
+  ];
+  return <Table columns={columns} rows={rows} getKey={(r) => r.quarter} dense accent={accent} stickyHeader={false} />;
 }
 
-function YoY({ label, pctVal, raw, loss }: { label: string; pctVal: number | null; raw: number | null; loss?: boolean }) {
+function YoYCell({ pctVal, raw, loss }: { pctVal: number | null; raw: number | null; loss?: boolean }) {
   const up = pctVal != null ? pctVal >= 0 : !loss;
   const c = loss ? UI.red : up ? UI.green : UI.red;
-  const Icon = up && !loss ? TrendingUp : TrendingDown;
   return (
-    <span className="inline-flex items-center gap-1.5 text-[12px]">
-      <span className="text-fdc-grey">{label}</span>
-      <Icon size={13} strokeWidth={2.6} style={{ color: c }} />
+    <span className="inline-flex items-baseline justify-end gap-1.5">
       <span className="tnum font-bold" style={{ color: c }}>
         {loss ? 'loss' : pctVal == null ? '—' : `${pctVal >= 0 ? '+' : ''}${pctVal}%`}
       </span>

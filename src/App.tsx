@@ -78,8 +78,7 @@ export default function App() {
 
       <footer className="mx-auto max-w-[1240px] px-4 pb-8 pt-2 sm:px-6">
         <p className="text-[11px] leading-snug text-fdc-grey">
-          Phase 1 · Price &amp; volume from Yahoo Finance, delivery from NSE bhavcopy, fundamentals from screener.in.
-          Figures are end-of-day and for information only — not investment advice.
+          End-of-day figures. For information only — not investment advice.
         </p>
       </footer>
     </div>

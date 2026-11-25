@@ -25,7 +25,7 @@ export function Header({ meta }: { meta?: Metadata | null }) {
               Volume &amp; Delivery Dashboard
             </h1>
             <p className="hidden text-[11.5px] leading-tight text-fdc-grey sm:block">
-              How much traded stock is actually bought to keep — vs day-trade churn — across 5 Indian companies
+              How much of each day’s trading is stock people actually keep — for 5 Indian companies
             </p>
           </div>
         </div>

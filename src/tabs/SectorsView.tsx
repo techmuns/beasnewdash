@@ -80,7 +80,7 @@ export default function SectorsView({ data }: { data: AppData }) {
       {/* one-line answer */}
       <div className="rounded-xl border border-black/[0.06] bg-white px-4 py-3 shadow-card">
         <p className="text-[13px] leading-snug text-fdc-slate">
-          The twitchiest sector on earnings is{' '}
+          The sector that moves most on earnings is{' '}
           <span className="font-bold" style={{ color: topEarn[1].color }}>{shortSector(topEarn[0])}</span>{' '}
           (±{(topEarn[1].earnings.avgAbsMovePct ?? 0).toFixed(1)}% the next day). On RBI rate decisions it’s{' '}
           <span className="font-bold" style={{ color: topRbi[1].color }}>{shortSector(topRbi[0])}</span>.
@@ -118,9 +118,9 @@ export default function SectorsView({ data }: { data: AppData }) {
         <CardHeader icon={Grid3x3} title="Who reacts to what?" subtitle="Average move around each event — deeper colour = bigger reaction. Tap a sector for its stocks." />
         <HeatGrid rows={byEarnings} maxVal={maxVal} />
         <div className="mt-3 flex items-center gap-2 text-[11px] text-fdc-grey">
-          <span>Calmer</span>
+          <span>Moves less</span>
           <span className="h-2 w-28 rounded-full" style={{ background: 'linear-gradient(90deg,#00973D,#EFAE0E,#D91701)' }} />
-          <span>Twitchier</span>
+          <span>Moves more</span>
           <span className="ml-auto">Colours compare all cells; the % is the real number.</span>
         </div>
       </Card>
