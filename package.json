@@ -17,6 +17,7 @@
     "brokers": "node scripts/build-brokers.mjs",
     "metadata": "node scripts/build-metadata.mjs",
     "data": "npm run history && npm run fundamentals && npm run deals && npm run results && npm run events && npm run sectors && npm run vix && npm run announcements && npm run big-moves && npm run brokers && npm run metadata",
+    "snapshots": "node scripts/build-snapshot-pdf.mjs ALL",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview"

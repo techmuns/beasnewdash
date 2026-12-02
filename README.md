@@ -43,6 +43,7 @@ the app builds and renders honest empty states with **zero secrets present**.
 | `scripts/build-big-moves.mjs` | `public/data/big-moves.json` | >=5% days + evidence + **Bedrock** evidence-only explainer |
 | `scripts/collect-telegram.py` + `scripts/build-brokers.mjs` | `public/data/brokers.json` | authenticated Telegram (text + **Bedrock** PDF read) |
 | `scripts/build-metadata.mjs` | `public/data/metadata.json` | derived freshness manifest |
+| `scripts/build-snapshot-pdf.mjs` | `public/snapshots/<TICKER>.pdf` | colourful one-company print snapshot (Chromium → PDF) — every feed on 3 pages |
 
 The **Sectors** view (inside Event Reactions, "By sector") answers "which sector reacts most
 to earnings / RBI / Fed?" fairly: a few liquid peers per sector are fetched **server-side only**
@@ -71,7 +72,19 @@ deep backfill, use Actions → *Broker feed refresh* → Run workflow with `per_
 `pdf_per_run=100`.
 
 Daily data (`daily-refresh.yml`) and the broker feed (`broker-refresh.yml`) run on cron and
-commit the refreshed JSON back to `main`, which auto-deploys.
+commit the refreshed JSON back to `main`, which auto-deploys. A third workflow
+(`snapshots.yml`) runs right after each data refresh and regenerates the per-company
+PDF snapshots in `public/snapshots/`, so the emailable one-pagers are always current.
+
+```bash
+npm run snapshots        # rebuild all 5 company PDFs into public/snapshots/
+node scripts/build-snapshot-pdf.mjs ENTERO   # just one
+```
+
+The snapshot is a faithful, self-contained print of the dashboard for one company —
+price/volume/delivery with the plain-English accumulation read, every >5% move with the
+evidence-only AI explanation, quarterly result reactions, bulk/block deals, the volatility
+meter and the live broker calls — built to be sent to a team as a PDF.
 
 `build-history.mjs` auto-detects a thin delivery history and runs a one-time **~500
 trading-day NSE bhavcopy backfill**; after that, daily runs just append recent days.
