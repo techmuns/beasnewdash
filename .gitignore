@@ -10,3 +10,5 @@ npm-debug.log*
 # Intermediate Telegram capture (may hold broker-PDF text) — never committed.
 public/data/telegram-raw.json
 __pycache__/
+# Snapshot HTML twins are a build artefact; only the PDFs are committed & served.
+public/snapshots/*.html
