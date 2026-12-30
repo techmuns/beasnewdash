@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-29T21:08:36.890Z",
+  "generatedAt": "2026-12-30T20:38:48.427Z",
   "source": "screener.in (public company pages)",
   "tickers": {
     "ICICIBANK": {
       "sector": "Banking",
       "sectorKind": "financial",
-      "marketCap": 1180398,
+      "marketCap": 1158762,
       "revenueGrowthPct": 17,
       "profitGrowthPct": 17,
       "netMarginPct": 30.5,
@@ -19,7 +19,7 @@
     "ENTERO": {
       "sector": "Healthcare Distribution",
       "sectorKind": "other",
-      "marketCap": 7334,
+      "marketCap": 7281,
       "revenueGrowthPct": 26,
       "profitGrowthPct": 130,
       "netMarginPct": 2.5,
@@ -33,7 +33,7 @@
     "SBFC": {
       "sector": "NBFC / Finance",
       "sectorKind": "financial",
-      "marketCap": 8836,
+      "marketCap": 8779,
       "revenueGrowthPct": 35,
       "profitGrowthPct": 75,
       "netMarginPct": 26.4,
@@ -47,9 +47,9 @@
     "E2E": {
       "sector": "Technology / Cloud",
       "sectorKind": "other",
-      "marketCap": 9005,
+      "marketCap": 8555,
       "revenueGrowthPct": 50,
-      "profitGrowthPct": 121,
+      "profitGrowthPct": 120,
       "netMarginPct": -6.5,
       "roePct": -0.92,
       "profitability": {
@@ -61,7 +61,7 @@
     "HDFCLIFE": {
       "sector": "Insurance",
       "sectorKind": "financial",
-      "marketCap": 127614,
+      "marketCap": 125604,
       "revenueGrowthPct": 12,
       "profitGrowthPct": 12,
       "netMarginPct": 1.9,
